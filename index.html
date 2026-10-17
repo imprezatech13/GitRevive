@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer with Animations</title>
+    <title>3D Baseplate Explorer - R6 Style</title>
     <style>
         body {
             margin: 0;
@@ -30,7 +30,7 @@
 <body>
 
     <div id="info">
-        <h1>🌟 3D Baseplate Explorer</h1>
+        <h1>🌟 3D Baseplate Explorer - R6 Noob</h1>
         <p>Use <strong>W, A, S, D</strong> to walk. Hold <strong>RIGHT-CLICK</strong> to rotate camera. Use <strong>SCROLL WHEEL</strong> to zoom!</p>
     </div>
 
@@ -73,39 +73,40 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Build Character with separate limb references for animation
+        // 4. Build Classic R6 Noob Character Model
         const player = new THREE.Group();
 
-        // Body
-        const bodyGeo = new THREE.BoxGeometry(1, 1.2, 0.6);
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffd700 });
-        const body = new THREE.Mesh(bodyGeo, bodyMat);
-        body.position.y = 1.1;
-        player.add(body);
+        // Torso (Classic Roblox Blue Shirt)
+        const torsoGeo = new THREE.BoxGeometry(1.2, 1.2, 0.7);
+        const torsoMat = new THREE.MeshStandardMaterial({ color: 0x007acc });
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = 1.2;
+        player.add(torso);
 
-        // Head
-        const headGeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
-        const headMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+        // Head (Classic Roblox Yellow Head)
+        const headGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
         const head = new THREE.Mesh(headGeo, headMat);
-        head.position.y = 2.0;
+        head.position.y = 2.15;
         player.add(head);
 
-        // Arms and Legs setup so we can rotate them in the loop
-        const armGeo = new THREE.BoxGeometry(0.3, 1.1, 0.4);
-        armGeo.translate(0, -0.4, 0); // Pivot from the shoulder/hip
-        const armMat = new THREE.MeshStandardMaterial({ color: 0x00a2ff });
+        // Arms (Classic Roblox Yellow Blocky Arms)
+        const armGeo = new THREE.BoxGeometry(0.5, 1.2, 0.6);
+        armGeo.translate(0, -0.45, 0); // Pivot from the shoulder
+        const armMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
         
         const leftArm = new THREE.Mesh(armGeo, armMat);
-        leftArm.position.set(-0.7, 1.5, 0);
+        leftArm.position.set(-0.85, 1.6, 0);
         player.add(leftArm);
 
         const rightArm = new THREE.Mesh(armGeo, armMat);
-        rightArm.position.set(0.7, 1.5, 0);
+        rightArm.position.set(0.85, 1.6, 0);
         player.add(rightArm);
 
-        const legGeo = new THREE.BoxGeometry(0.4, 1.1, 0.4);
-        legGeo.translate(0, -0.4, 0);
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x00aa55 });
+        // Legs (Classic Roblox Green Pants)
+        const legGeo = new THREE.BoxGeometry(0.55, 1.2, 0.6);
+        legGeo.translate(0, -0.45, 0); // Pivot from the hip
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x658d35 });
 
         const leftLeg = new THREE.Mesh(legGeo, legMat);
         leftLeg.position.set(-0.3, 1.0, 0);
@@ -129,7 +130,7 @@
         let isRightMouseDown = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
-        let walkCycle = 0; // Tracks leg/arm swinging motion
+        let walkCycle = 0; 
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -193,13 +194,12 @@
                 player.rotation.y = Math.atan2(moveX, moveZ);
 
                 // --- WALKING ANIMATION ---
-                walkCycle += 0.15; // Speed of the swing
+                walkCycle += 0.15; 
                 leftLeg.rotation.x = Math.sin(walkCycle) * 0.8;
                 rightLeg.rotation.x = -Math.sin(walkCycle) * 0.8;
                 leftArm.rotation.x = -Math.sin(walkCycle) * 0.8;
                 rightArm.rotation.x = Math.sin(walkCycle) * 0.8;
             } else {
-                // Return limbs back to straight when standing still
                 walkCycle = 0;
                 leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.1);
                 rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.1);
