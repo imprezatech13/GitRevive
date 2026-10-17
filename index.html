@@ -58,7 +58,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Animation & Rotation
+        // 4. Player Group & GLB Model Loading
         const player = new THREE.Group();
         scene.add(player);
 
@@ -72,26 +72,28 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // --- AUTO-ALIGN MODEL ORIGIN & FEET ---
+                // 1. Apply rotation FIRST so bounds calculate correctly based on orientation
+                // (If it's facing the wrong way after this, change to -Math.PI / 2 or 0)
+                model.rotation.y = Math.PI / 2;
+
+                // 2. Compute bounding box AFTER rotation
                 const box = new THREE.Box3().setFromObject(model);
                 const center = box.getCenter(new THREE.Vector3());
                 
-                model.position.x = -center.x;
-                model.position.z = -center.z;
-                model.position.y = -box.min.y; 
-
-                // Rotate model 90 degrees to face forward correctly (adjust if needed: Math.PI / 2 or -Math.PI / 2)
-                model.rotation.y = Math.PI / 2;
+                // 3. Center perfectly and place feet precisely on the ground
+                model.position.x -= center.x;
+                model.position.z -= center.z;
+                model.position.y -= box.min.y; 
 
                 player.add(model);
 
-                // Setup built-in animations if available in the .glb file
+                // Setup built-in animations if available
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
                     walkAction = mixer.clipAction(gltf.animations[0]);
                 }
 
-                console.log('Character .glb loaded, rotated, and aligned successfully!');
+                console.log('Character .glb loaded and perfectly centered!');
             }, 
             undefined, 
             function (error) {
