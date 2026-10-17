@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Third Person</title>
+    <title>3D Baseplate Explorer - Eagle-Eye View</title>
     <style>
         body {
             margin: 0;
@@ -72,7 +72,7 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // 1. Rotated 180 degrees (Math.PI) to fix orientation
+                // 1. Rotated 180 degrees to match standard controls
                 model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
@@ -131,8 +131,6 @@
         });
 
         // 6. Game Loop
-        let currentFacingAngle = 0;
-
         function animate() {
             requestAnimationFrame(animate);
 
@@ -153,10 +151,8 @@
                 player.position.x += (moveX / length) * speed;
                 player.position.z += (moveZ / length) * speed;
 
-                // Target angle with 180-degree flip offset (Math.PI) to match character model rotation
-                const targetAngle = Math.atan2(moveX, moveZ) + Math.PI;
-                player.rotation.y = targetAngle;
-                currentFacingAngle = targetAngle;
+                // Smoothly rotate character toward movement direction
+                player.rotation.y = Math.atan2(moveX, moveZ) + Math.PI;
 
                 // Play walk animation when moving
                 if (walkAction && !walkAction.isRunning()) {
@@ -173,16 +169,11 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Fixed 3D Third-Person Camera (Behind and above character's head)
-            const cameraDistance = 6;
-            const cameraHeight = 2.5;
-
-            // Position camera behind the player based on their heading
-            camera.position.x = player.position.x - Math.sin(currentFacingAngle) * cameraDistance;
-            camera.position.z = player.position.z - Math.cos(currentFacingAngle) * cameraDistance;
-            camera.position.y = player.position.y + cameraHeight;
-
-            camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+            // Fixed Eagle-Eye Overhead View (Shows the whole 30x30 baseplate)
+            camera.position.x = 0;
+            camera.position.y = 22;
+            camera.position.z = 18;
+            camera.lookAt(0, 0, 0);
 
             renderer.render(scene, camera);
         }
