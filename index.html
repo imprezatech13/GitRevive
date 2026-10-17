@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Smooth Controls</title>
+    <title>3D Baseplate Explorer - Character Flipped</title>
     <style>
         body {
             margin: 0;
@@ -72,7 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                model.rotation.y = 0; 
+                // Rotated the model 180 degrees so it faces away from the camera
+                model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
                 // Compute bounding box and center/snap feet to ground
@@ -146,10 +147,10 @@
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ += 1; // Walk forward (away from camera)
-            if (keys.s) inputZ -= 1; // Walk backward (toward camera)
-            if (keys.a) inputX -= 1; // Strafe left
-            if (keys.d) inputX += 1; // Strafe right
+            if (keys.w) inputZ += 1; 
+            if (keys.s) inputZ -= 1; 
+            if (keys.a) inputX -= 1; 
+            if (keys.d) inputX += 1; 
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
