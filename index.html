@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Classic Grey Studs</title>
+    <title>3D Baseplate Explorer - Smooth Third Person</title>
     <style>
         body {
             margin: 0;
@@ -44,63 +44,19 @@
         directionalLight.position.set(10, 20, 10);
         scene.add(directionalLight);
 
-        // 3. Procedural Muted Grey Roblox Stud Texture Generation
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        
-        // Darker, balanced base grey plate color
-        ctx.fillStyle = '#6b6b6b';
-        ctx.fillRect(0, 0, 256, 256);
-        
-        // Tile grid border lines
-        ctx.strokeStyle = '#525252';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(0, 0, 256, 256);
-
-        // Helper function to draw a classic Roblox stud with adjusted grey tones
-        function drawStud(x, y, radius) {
-            // Outer shadow rim
-            ctx.fillStyle = '#5c5c5c';
-            ctx.beginPath();
-            ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Main raised stud top
-            ctx.fillStyle = '#7a7a7a';
-            ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Inner top highlight
-            ctx.fillStyle = '#8f8f8f';
-            ctx.beginPath();
-            ctx.arc(x - 3, y - 3, radius * 0.35, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // Draw 4 classic studs in the quadrants of the tile
-        drawStud(64, 64, 38);
-        drawStud(192, 64, 38);
-        drawStud(64, 192, 38);
-        drawStud(192, 192, 38);
-
-        const floorTexture = new THREE.CanvasTexture(canvas);
-        floorTexture.wrapS = THREE.RepeatWrapping;
-        floorTexture.wrapT = THREE.RepeatWrapping;
-        floorTexture.repeat.set(25, 25); // Repeats the stud pattern across the floor
-
-        // Create the 3D Baseplate (Floor)
+        // 3. Create the Simple Muted Grey Baseplate & Grid
         const floorGeometry = new THREE.PlaneGeometry(30, 30);
         const floorMaterial = new THREE.MeshStandardMaterial({ 
-            map: floorTexture,
-            roughness: 0.7,
-            metalness: 0.1
+            color: 0x22222d, 
+            roughness: 0.8 
         });
         const floor = new THREE.Mesh(floorGeometry, floorMaterial);
         floor.rotation.x = -Math.PI / 2;
         scene.add(floor);
+
+        const gridHelper = new THREE.GridHelper(30, 30, 0x00ffcc, 0x444455);
+        gridHelper.position.y = 0.01;
+        scene.add(gridHelper);
 
         // 4. Player Group & GLB Model Loading with Height Adjustment & Animation
         const player = new THREE.Group();
@@ -232,11 +188,22 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Fixed Closer Eagle-Eye Overhead View (Zoomed In)
-            camera.position.x = 0;
-            camera.position.y = 14;
-            camera.position.z = 10;
-            camera.lookAt(0, 0, 0);
+            // Smooth Third-Person Camera Tracking
+            const camDistance = 6;
+            const camHeight = 2.5;
+
+            // Ideal position behind the player's current heading
+            const idealX = player.position.x - Math.sin(player.rotation.y) * camDistance;
+            const idealZ = player.position.z - Math.cos(player.rotation.y) * camDistance;
+            const idealY = player.position.y + camHeight;
+
+            // Smoothly lerp camera position so it glides behind the player without snapping
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.1);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.1);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.1);
+
+            // Look at the character's upper body/head
+            camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
             renderer.render(scene, camera);
         }
