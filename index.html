@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - GLB Character with Animations</title>
+    <title>3D Baseplate Explorer - GLB Character</title>
     <style>
         body {
             margin: 0;
@@ -58,53 +58,44 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Advanced Animation Handling
+        // 4. Player Group & GLB Model Loading
         const player = new THREE.Group();
         scene.add(player);
 
+        let loadedModel;
         let mixer;
         let activeAction;
         const clock = new THREE.Clock();
+        let baseModelY = 0; // Stores the ground offset
 
         const loader = new THREE.GLTFLoader();
         loader.load(
             'character.glb', 
             function (gltf) {
-                const model = gltf.scene;
+                loadedModel = gltf.scene;
 
                 // 1. Apply rotation first so bounds match orientation
-                model.rotation.y = Math.PI / 2;
+                loadedModel.rotation.y = Math.PI / 2;
 
                 // 2. Compute bounding box and center/snap feet to ground
-                const box = new THREE.Box3().setFromObject(model);
+                const box = new THREE.Box3().setFromObject(loadedModel);
                 const center = box.getCenter(new THREE.Vector3());
                 
-                model.position.x -= center.x;
-                model.position.z -= center.z;
-                model.position.y -= box.min.y; 
+                loadedModel.position.x -= center.x;
+                loadedModel.position.z -= center.z;
+                loadedModel.position.y -= box.min.y; 
 
-                player.add(model);
+                baseModelY = loadedModel.position.y; // Save baseline foot height
+                player.add(loadedModel);
 
-                // 3. Setup Animations
+                // 3. Setup Built-in Animations if available
                 if (gltf.animations && gltf.animations.length > 0) {
-                    mixer = new THREE.AnimationMixer(model);
-                    
-                    // Print available animation names to your browser console (F12 -> Console)
+                    mixer = new THREE.AnimationMixer(loadedModel);
                     console.log("Found animations in GLB:", gltf.animations.map(a => a.name));
-
-                    // Automatically try to find a walk/run animation, otherwise default to the first one
-                    let animClip = gltf.animations[0];
-                    const foundWalk = gltf.animations.find(a => 
-                        a.name.toLowerCase().includes('walk') || 
-                        a.name.toLowerCase().includes('run') ||
-                        a.name.toLowerCase().includes('move')
-                    );
-                    if (foundWalk) animClip = foundWalk;
-
-                    activeAction = mixer.clipAction(animClip);
+                    activeAction = mixer.clipAction(gltf.animations[0]);
+                } else {
+                    console.log("No built-in animations found in GLB. Using procedural walk bounce!");
                 }
-
-                console.log('Character .glb loaded, centered, and animation-ready!');
             }, 
             undefined, 
             function (error) {
@@ -125,6 +116,7 @@
         let isRightMouseDown = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
+        let walkCycle = 0;
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -168,7 +160,7 @@
             requestAnimationFrame(animate);
 
             const delta = clock.getDelta();
-            if (mixer) mixer.update(delta); // Updates the animation frames
+            if (mixer) mixer.update(delta);
 
             const forwardX = Math.sin(cameraAngle);
             const forwardZ = Math.cos(cameraAngle);
@@ -190,14 +182,28 @@
 
                 player.rotation.y = Math.atan2(moveX, moveZ);
 
-                // Play walking/running animation when moving
+                // Play GLB animation if it exists
                 if (activeAction && !activeAction.isRunning()) {
                     activeAction.reset().play();
                 }
+
+                // Procedural bounce and tilt fallback if no GLB animation exists
+                if (!activeAction && loadedModel) {
+                    walkCycle += 0.2;
+                    loadedModel.position.y = baseModelY + Math.abs(Math.sin(walkCycle)) * 0.15; // Bounce up and down
+                    loadedModel.rotation.z = Math.sin(walkCycle) * 0.05; // Slight side-to-side lean
+                }
             } else {
-                // Stop animation when standing still
+                // Stop GLB animation when standing still
                 if (activeAction && activeAction.isRunning()) {
                     activeAction.stop();
+                }
+
+                // Reset model position when idle
+                if (loadedModel) {
+                    walkCycle = 0;
+                    loadedModel.position.y = THREE.MathUtils.lerp(loadedModel.position.y, baseModelY, 0.1);
+                    loadedModel.rotation.z = THREE.MathUtils.lerp(loadedModel.rotation.z, 0, 0.1);
                 }
             }
 
