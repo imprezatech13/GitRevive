@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - GLB Character</title>
+    <title>3D Baseplate Explorer - GLB Procedural Limbs</title>
     <style>
         body {
             margin: 0;
@@ -58,7 +58,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading
+        // 4. Player Group & GLB Model Loading with Part Inspection
         const player = new THREE.Group();
         scene.add(player);
 
@@ -66,7 +66,12 @@
         let mixer;
         let activeAction;
         const clock = new THREE.Clock();
-        let baseModelY = 0; // Stores the ground offset
+        
+        // References for procedural limb animation
+        let leftLegs = [];
+        let rightLegs = [];
+        let leftArms = [];
+        let rightArms = [];
 
         const loader = new THREE.GLTFLoader();
         loader.load(
@@ -85,16 +90,34 @@
                 loadedModel.position.z -= center.z;
                 loadedModel.position.y -= box.min.y; 
 
-                baseModelY = loadedModel.position.y; // Save baseline foot height
                 player.add(loadedModel);
 
-                // 3. Setup Built-in Animations if available
+                // 3. Inspect parts and categorize them for procedural limb animation
+                console.log("--- Inspecting GLB Child Parts ---");
+                loadedModel.traverse((child) => {
+                    console.log("Part name:", child.name);
+                    const name = child.name.toLowerCase();
+                    
+                    if (name.includes('leg') || name.includes('foot') || name.includes('pant')) {
+                        if (name.includes('left') || name.includes('l_') || name.includes('_l')) {
+                            leftLegs.push(child);
+                        } else if (name.includes('right') || name.includes('r_') || name.includes('_r')) {
+                            rightLegs.push(child);
+                        }
+                    }
+                    if (name.includes('arm') || name.includes('hand') || name.includes('sleeve')) {
+                        if (name.includes('left') || name.includes('l_') || name.includes('_l')) {
+                            leftArms.push(child);
+                        } else if (name.includes('right') || name.includes('r_') || name.includes('_r')) {
+                            rightArms.push(child);
+                        }
+                    }
+                });
+
+                // 4. Setup Built-in Animations if available
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(loadedModel);
-                    console.log("Found animations in GLB:", gltf.animations.map(a => a.name));
                     activeAction = mixer.clipAction(gltf.animations[0]);
-                } else {
-                    console.log("No built-in animations found in GLB. Using procedural walk bounce!");
                 }
             }, 
             undefined, 
@@ -187,11 +210,17 @@
                     activeAction.reset().play();
                 }
 
-                // Procedural bounce and tilt fallback if no GLB animation exists
-                if (!activeAction && loadedModel) {
+                // Procedural Limb Swinging Animation (if no built-in animation)
+                if (!activeAction) {
                     walkCycle += 0.2;
-                    loadedModel.position.y = baseModelY + Math.abs(Math.sin(walkCycle)) * 0.15; // Bounce up and down
-                    loadedModel.rotation.z = Math.sin(walkCycle) * 0.05; // Slight side-to-side lean
+                    
+                    // Swing legs opposite directions
+                    leftLegs.forEach(part => part.rotation.x = Math.sin(walkCycle) * 0.6);
+                    rightLegs.forEach(part => part.rotation.x = -Math.sin(walkCycle) * 0.6);
+
+                    // Swing arms opposite to legs
+                    leftArms.forEach(part => part.rotation.x = -Math.sin(walkCycle) * 0.6);
+                    rightArms.forEach(part => part.rotation.x = Math.sin(walkCycle) * 0.6);
                 }
             } else {
                 // Stop GLB animation when standing still
@@ -199,11 +228,13 @@
                     activeAction.stop();
                 }
 
-                // Reset model position when idle
-                if (loadedModel) {
+                // Reset limbs smoothly when idle
+                if (!activeAction) {
                     walkCycle = 0;
-                    loadedModel.position.y = THREE.MathUtils.lerp(loadedModel.position.y, baseModelY, 0.1);
-                    loadedModel.rotation.z = THREE.MathUtils.lerp(loadedModel.rotation.z, 0, 0.1);
+                    leftLegs.forEach(part => part.rotation.x = THREE.MathUtils.lerp(part.rotation.x, 0, 0.1));
+                    rightLegs.forEach(part => part.rotation.x = THREE.MathUtils.lerp(rightLegs.rotation.x, 0, 0.1));
+                    leftArms.forEach(part => part.rotation.x = THREE.MathUtils.lerp(leftArms.rotation.x, 0, 0.1));
+                    rightArms.forEach(part => part.rotation.x = THREE.MathUtils.lerp(rightArms.rotation.x, 0, 0.1));
                 }
             }
 
