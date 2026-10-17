@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Browser Game</title>
+    <title>3D Browser Game 2.0</title>
     <style>
         body {
             margin: 0;
@@ -11,6 +11,7 @@
             overflow: hidden;
             background-color: #000;
             font-family: Arial, sans-serif;
+            user-select: none; /* Prevent text highlighting while rotating */
         }
         #info {
             position: absolute;
@@ -23,13 +24,14 @@
         }
         h1 { margin: 0 0 5px 0; font-size: 24px; color: #00ffcc; }
         p { margin: 0; font-size: 14px; color: #aaa; }
+        strong { color: white; }
     </style>
 </head>
 <body>
 
     <div id="info">
-        <h1>🌟 3D Baseplate Explorer</h1>
-        <p>Use <strong>W, A, S, D</strong> keys to move your 3D character around!</p>
+        <h1>🌟 3D Baseplate Explorer 2.0</h1>
+        <p>Use <strong>W, A, S, D</strong> to move. Hold <strong>RIGHT CLICK</strong> and move mouse to <strong>ROTATE character</strong>.</p>
     </div>
 
     <!-- Import Three.js from a CDN -->
@@ -38,15 +40,23 @@
     <script>
         // 1. Scene, Camera, and Renderer Setup
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x111118);
+        
+        // --- ADDED: Sky skybox background ---
+        scene.background = new THREE.Color(0x87ceeb); // A realistic sky blue
+
+        // --- ADDED: Fog for depth and a realistic sky ---
+        scene.fog = new THREE.Fog(0x87ceeb, 20, 100);
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 10, 15);
+        camera.position.set(0, 12, 18); // Slightly further back/up for a better view
         camera.lookAt(0, 0, 0);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
+
+        // --- REFACTOR: Turn off context menu on right click for rotation ---
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
 
         // 2. Add Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -82,9 +92,18 @@
         player.position.y = 0.75; // Sit right on top of the baseplate
         scene.add(player);
 
-        // 5. Track WASD Keyboard Inputs
-        const keys = { w: false, a: false, s: false, d: false };
+        // --- ADDED: A direction indicator for the cube ---
+        const dirGeometry = new THREE.BoxGeometry(0.1, 0.1, 1.6);
+        const dirMaterial = new THREE.MeshBasicMaterial({ color: 0xff4500 }); // Orange
+        const dirIndicator = new THREE.Mesh(dirGeometry, dirMaterial);
+        dirIndicator.position.z = -0.7; // Position on 'forward' face
+        player.add(dirIndicator); // Add to player so it rotates with it
 
+        // 5. Input State Trackers
+        const keys = { w: false, a: false, s: false, d: false };
+        const mouse = { isRightDown: false, lastX: 0, sensitivity: 0.005 };
+
+        // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
         });
@@ -93,20 +112,47 @@
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
         });
 
+        // --- ADDED: Mouse Rotation Listeners ---
+        window.addEventListener('mousedown', (e) => {
+            if (e.button === 2) { // Right click
+                mouse.isRightDown = true;
+                mouse.lastX = e.clientX;
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 2) {
+                mouse.isRightDown = false;
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (mouse.isRightDown) {
+                const deltaX = e.clientX - mouse.lastX;
+                mouse.lastX = e.clientX;
+                // Rotate player around vertical (Y) axis
+                player.rotation.y -= deltaX * mouse.sensitivity;
+            }
+        });
+
         // 6. Game Loop (Updates and Renders 60 times per second)
-        const speed = 0.1;
+        const speed = 0.15; // Increased speed slightly
         function animate() {
             requestAnimationFrame(animate);
 
-            // Move player based on keys
-            if (keys.w && player.position.z > -14) player.position.z -= speed;
-            if (keys.s && player.position.z < 14) player.position.z += speed;
-            if (keys.a && player.position.x > -14) player.position.x -= speed;
-            if (keys.d && player.position.x < 14) player.position.x += speed;
+            // --- REFACTOR: Local movement logic (W/S follow direction) ---
+            if (keys.w) player.translateZ(-speed); // Forward (towards where it faces)
+            if (keys.s) player.translateZ(speed);  // Backward
+            if (keys.a) player.translateX(-speed); // Strafe Left
+            if (keys.d) player.translateX(speed);  // Strafe Right
 
-            // Smoothly follow player with camera
+            // Keep player within the baseplate boundaries
+            player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
+            player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
+
+            // Smoothly follow player with camera (same simple tracking, still works)
             camera.position.x = player.position.x;
-            camera.position.z = player.position.z + 10;
+            camera.position.z = player.position.z + 18;
             camera.lookAt(player.position);
 
             renderer.render(scene, camera);
