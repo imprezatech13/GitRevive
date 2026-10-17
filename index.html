@@ -72,7 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                model.rotation.y = 0; 
+                // Permanently flip the model 180 degrees inside the player group
+                model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
                 // Compute bounding box and center/snap feet to ground
@@ -146,10 +147,10 @@
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ = 1;  
-            if (keys.s) inputZ = -1; 
-            if (keys.a) inputX = -1; 
-            if (keys.d) inputX = 1;  
+            if (keys.w) inputZ = 1;  // Forward into scene
+            if (keys.s) inputZ = -1; // Backward toward camera
+            if (keys.a) inputX = -1; // Strafe left
+            if (keys.d) inputX = 1;  // Strafe right
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
@@ -163,8 +164,8 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Smoothly rotate toward movement direction + 180° offset so the face points forward
-                const targetAngle = Math.atan2(moveDir.x, moveDir.z) + Math.PI;
+                // Standard smooth rotation toward movement direction
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
