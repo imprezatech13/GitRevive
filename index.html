@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Standard W/S Controls</title>
+    <title>3D Baseplate Explorer - Perfect Controls</title>
     <style>
         body {
             margin: 0;
@@ -139,25 +139,30 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera-Relative Joystick Input Calculation (W = further, S = closer)
-            const camForward = new THREE.Vector3(0, 0, -1);
-            const camRight = new THREE.Vector3(1, 0, 0);
+            // Camera-Relative Movement: Derive forward vector dynamically from camera-to-player relationship
+            const forward = new THREE.Vector3(
+                player.position.x - camera.position.x, 
+                0, 
+                player.position.z - camera.position.z
+            ).normalize();
+            
+            const right = new THREE.Vector3(-forward.z, 0, forward.x);
 
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ += 1; // Further from camera
-            if (keys.s) inputZ -= 1; // Closer to camera
-            if (keys.a) inputX -= 1; // Left across screen
-            if (keys.d) inputX += 1; // Right across screen
+            if (keys.w) inputZ += 1; // Forward (away from camera)
+            if (keys.s) inputZ -= 1; // Backward (toward camera)
+            if (keys.a) inputX -= 1; // Left strafe
+            if (keys.d) inputX += 1; // Right strafe
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
 
             if (inputX !== 0 || inputZ !== 0) {
                 const moveDir = new THREE.Vector3();
-                moveDir.addScaledVector(camForward, inputZ);
-                moveDir.addScaledVector(camRight, inputX);
+                moveDir.addScaledVector(forward, inputZ);
+                moveDir.addScaledVector(right, inputX);
                 moveDir.normalize();
 
                 targetMoveX = moveDir.x * speed;
