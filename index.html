@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Cylinder Head Noob</title>
+    <title>3D Baseplate Explorer</title>
     <style>
         body {
             margin: 0;
@@ -13,26 +13,9 @@
             font-family: Arial, sans-serif;
             user-select: none;
         }
-        #info {
-            position: absolute;
-            top: 20px;
-            width: 100%;
-            text-align: center;
-            color: white;
-            pointer-events: none;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-        }
-        h1 { margin: 0 0 5px 0; font-size: 24px; color: #00ffcc; }
-        p { margin: 0; font-size: 14px; color: #aaa; }
-        strong { color: white; }
     </style>
 </head>
 <body>
-
-    <div id="info">
-        <h1>🌟 3D Baseplate Explorer - R6 Noob</h1>
-        <p>Use <strong>W, A, S, D</strong> to walk. Hold <strong>RIGHT-CLICK</strong> to rotate camera. Use <strong>SCROLL WHEEL</strong> to zoom!</p>
-    </div>
 
     <!-- Import Three.js from a CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -105,7 +88,7 @@
             roughness: 0.5 
         });
         const faceMesh = new THREE.Mesh(faceGeo, faceMat);
-        faceMesh.position.set(0, 0, 0.46); // Position slightly in front of cylinder curve
+        faceMesh.position.set(0, 0, 0.46);
         headGroup.add(faceMesh);
 
         player.add(headGroup);
