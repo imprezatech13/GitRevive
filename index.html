@@ -84,8 +84,8 @@
                 model.position.z -= center.z;
                 model.position.y -= box.min.y; 
 
-                // Height offset fix (Increase if sinking, decrease if floating)
-                const modelHeightOffset = 0.0; 
+                // Height offset fix pre-set to lift the model out of the ground
+                const modelHeightOffset = 1.0; 
                 model.position.y += modelHeightOffset;
 
                 player.add(model);
