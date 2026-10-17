@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Controls Final Fix</title>
+    <title>3D Baseplate Explorer</title>
     <style>
         body {
             margin: 0;
@@ -72,8 +72,7 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Model orientation
-                model.rotation.y = Math.PI; 
+                model.rotation.y = 0; 
                 model.updateMatrixWorld(true);
 
                 // Compute bounding box and center/snap feet to ground
@@ -147,7 +146,6 @@
             let inputX = 0;
             let inputZ = 0;
 
-            // Explicit vector mapping: W moves forward into scene, S moves backward toward camera
             if (keys.w) inputZ = 1;  
             if (keys.s) inputZ = -1; 
             if (keys.a) inputX = -1; 
@@ -165,8 +163,8 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Smoothly rotate toward movement direction using shortest angle wrapping
-                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+                // Smoothly rotate toward movement direction + 180° offset so the face points forward
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z) + Math.PI;
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
