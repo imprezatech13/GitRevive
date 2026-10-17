@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - R6 Style</title>
+    <title>3D Baseplate Explorer - Custom R6 Noob</title>
     <style>
         body {
             margin: 0;
@@ -73,7 +73,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Build Classic R6 Noob Character Model
+        // 4. Build Custom R6 Character Model (Wider Arms & Matching Legs)
         const player = new THREE.Group();
 
         // Torso (Classic Roblox Blue Shirt)
@@ -90,20 +90,20 @@
         head.position.y = 2.15;
         player.add(head);
 
-        // Arms (Classic Roblox Yellow Blocky Arms)
-        const armGeo = new THREE.BoxGeometry(0.5, 1.2, 0.6);
+        // Arms (Made slightly wider: width increased to 0.65)
+        const armGeo = new THREE.BoxGeometry(0.65, 1.2, 0.6);
         armGeo.translate(0, -0.45, 0); // Pivot from the shoulder
         const armMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
         
         const leftArm = new THREE.Mesh(armGeo, armMat);
-        leftArm.position.set(-0.85, 1.6, 0);
+        leftArm.position.set(-0.92, 1.6, 0);
         player.add(leftArm);
 
         const rightArm = new THREE.Mesh(armGeo, armMat);
-        rightArm.position.set(0.85, 1.6, 0);
+        rightArm.position.set(0.92, 1.6, 0);
         player.add(rightArm);
 
-        // Legs (Classic Roblox Green Pants)
+        // Legs (Matched to arm height of 1.2)
         const legGeo = new THREE.BoxGeometry(0.55, 1.2, 0.6);
         legGeo.translate(0, -0.45, 0); // Pivot from the hip
         const legMat = new THREE.MeshStandardMaterial({ color: 0x658d35 });
