@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Perfect Controls</title>
+    <title>3D Baseplate Explorer - Fixed Controls</title>
     <style>
         body {
             margin: 0;
@@ -139,14 +139,9 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera-Relative Movement: Derive forward vector dynamically from camera-to-player relationship
-            const forward = new THREE.Vector3(
-                player.position.x - camera.position.x, 
-                0, 
-                player.position.z - camera.position.z
-            ).normalize();
-            
-            const right = new THREE.Vector3(-forward.z, 0, forward.x);
+            // Fixed camera reference vectors on the XZ plane
+            const camForward = new THREE.Vector3(0, 0, -1);
+            const camRight = new THREE.Vector3(1, 0, 0);
 
             let inputX = 0;
             let inputZ = 0;
@@ -161,25 +156,15 @@
 
             if (inputX !== 0 || inputZ !== 0) {
                 const moveDir = new THREE.Vector3();
-                moveDir.addScaledVector(forward, inputZ);
-                moveDir.addScaledVector(right, inputX);
+                moveDir.addScaledVector(camForward, inputZ);
+                moveDir.addScaledVector(camRight, inputX);
                 moveDir.normalize();
 
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
-            }
 
-            // Smoothly interpolate movement velocity for fluid acceleration/deceleration
-            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
-            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
-
-            player.position.x += currentMoveX;
-            player.position.z += currentMoveZ;
-
-            // Smooth rotation turning toward movement direction
-            if (inputX !== 0 || inputZ !== 0) {
-                const targetAngle = Math.atan2(targetMoveX, targetMoveZ);
-                
+                // Smooth rotation turning cleanly toward movement direction
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
@@ -197,6 +182,13 @@
                     }
                 }
             }
+
+            // Smoothly interpolate movement velocity for fluid acceleration/deceleration
+            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
+            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
+
+            player.position.x += currentMoveX;
+            player.position.z += currentMoveZ;
 
             // Keep player within boundaries
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
