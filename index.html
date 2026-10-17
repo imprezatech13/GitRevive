@@ -37,10 +37,10 @@
         window.addEventListener('contextmenu', (e) => e.preventDefault());
 
         // 2. Add Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
         scene.add(ambientLight);
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
         directionalLight.position.set(10, 20, 10);
         scene.add(directionalLight);
 
@@ -58,7 +58,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Animation Support
+        // 4. Player Group & GLB Model Loading with Smart Animation Filtering
         const player = new THREE.Group();
         scene.add(player);
 
@@ -72,33 +72,50 @@
             function (gltf) {
                 const model = gltf.scene;
 
+                // Optional: If your model is too big or too small, uncomment and change this scale number:
+                // model.scale.set(1, 1, 1);
+
                 // 1. Apply rotation first so bounds match orientation
                 model.rotation.y = Math.PI / 2;
 
-                // 2. Compute bounding box and center/snap feet to ground
+                // Ensure world matrix is updated before calculating bounding box
+                model.updateMatrixWorld(true);
+
+                // 2. Compute precise bounding box to center and snap feet to ground (y = 0)
                 const box = new THREE.Box3().setFromObject(model);
                 const center = box.getCenter(new THREE.Vector3());
                 
                 model.position.x -= center.x;
                 model.position.z -= center.z;
-                model.position.y -= box.min.y; 
+                model.position.y -= box.min.y; // Snaps feet right to the baseplate floor
 
                 player.add(model);
 
-                // 3. Setup Built-in Animations
+                // 3. Smart Animation Selection (Finds walk/run instead of picking climbing)
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
                     
-                    // Logs available animations to your console (Cmd+Option+J)
-                    console.log("Found animations in GLB:", gltf.animations.map(a => a.name));
+                    console.log("Available animations in GLB:", gltf.animations.map(a => a.name));
 
-                    // Grab the first available animation clip (e.g., walk/run)
-                    walkAction = mixer.clipAction(gltf.animations[0]);
+                    // Look for a walk or run animation specifically
+                    let selectedAnim = gltf.animations.find(anim => 
+                        anim.name.toLowerCase().includes('walk') || 
+                        anim.name.toLowerCase().includes('run') ||
+                        anim.name.toLowerCase().includes('move')
+                    );
+
+                    // Fallback to the first animation if no walk/run keyword is found
+                    if (!selectedAnim) {
+                        selectedAnim = gltf.animations[0];
+                    }
+
+                    console.log("Playing animation:", selectedAnim.name);
+                    walkAction = mixer.clipAction(selectedAnim);
                 } else {
-                    console.log("No built-in animations found in this GLB file.");
+                    console.log("No animations found in this GLB file.");
                 }
 
-                console.log('Character .glb loaded and aligned successfully!');
+                console.log('Character loaded, centered, and aligned!');
             }, 
             undefined, 
             function (error) {
@@ -113,8 +130,8 @@
         const speed = 0.15;
 
         let cameraAngle = 0;      
-        let cameraHeight = 6;     
-        let cameraDistance = 12;  
+        let cameraHeight = 5;     
+        let cameraDistance = 10;  
 
         let isRightMouseDown = false;
         let lastMouseX = 0;
@@ -154,7 +171,7 @@
         });
 
         window.addEventListener('wheel', (e) => {
-            cameraDistance = Math.max(4, Math.min(30, cameraDistance + e.deltaY * 0.02));
+            cameraDistance = Math.max(3, Math.min(25, cameraDistance + e.deltaY * 0.02));
         });
 
         // 6. Game Loop
@@ -185,7 +202,7 @@
 
                 player.rotation.y = Math.atan2(moveX, moveZ);
 
-                // Play animation when moving
+                // Play walk animation when moving
                 if (walkAction && !walkAction.isRunning()) {
                     walkAction.reset().play();
                 }
@@ -205,7 +222,7 @@
             camera.position.z = player.position.z + Math.cos(cameraAngle) * cameraDistance;
             camera.position.y = player.position.y + cameraHeight;
 
-            camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
+            camera.lookAt(player.position.x, player.position.y + 1.0, player.position.z);
 
             renderer.render(scene, camera);
         }
