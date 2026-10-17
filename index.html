@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Smooth Third Person</title>
+    <title>3D Baseplate Explorer - Third Person</title>
     <style>
         body {
             margin: 0;
@@ -72,8 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // 1. Rotated 180 degrees to match standard controls
-                model.rotation.y = Math.PI; 
+                // 1. Character rotated 180 degrees
+                model.rotation.y = 0; 
                 model.updateMatrixWorld(true);
 
                 // 2. Compute bounding box and center/snap feet to ground
@@ -164,7 +164,7 @@
 
             // Smooth rotation turning toward movement direction
             if (targetMoveX !== 0 || targetMoveZ !== 0) {
-                const targetAngle = Math.atan2(targetMoveX, targetMoveZ) + Math.PI;
+                const targetAngle = Math.atan2(targetMoveX, targetMoveZ);
                 
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
@@ -188,21 +188,19 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Smooth Third-Person Camera Tracking
+            // Responsive Third-Person Camera Tracking (Balanced responsiveness)
             const camDistance = 6;
             const camHeight = 2.5;
 
-            // Ideal position behind the player's current heading
             const idealX = player.position.x - Math.sin(player.rotation.y) * camDistance;
             const idealZ = player.position.z - Math.cos(player.rotation.y) * camDistance;
             const idealY = player.position.y + camHeight;
 
-            // Smoothly lerp camera position so it glides behind the player without snapping
-            camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.1);
-            camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.1);
-            camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.1);
+            // Snappier camera lerp factor (0.25) so it follows closely without lagging behind too much
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.25);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.25);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.25);
 
-            // Look at the character's upper body/head
             camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
             renderer.render(scene, camera);
