@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Roblox Studs</title>
+    <title>3D Baseplate Explorer - Classic Grey Studs</title>
     <style>
         body {
             margin: 0;
@@ -44,37 +44,37 @@
         directionalLight.position.set(10, 20, 10);
         scene.add(directionalLight);
 
-        // 3. Procedural Roblox Stud Texture Generation
+        // 3. Procedural Muted Grey Roblox Stud Texture Generation
         const canvas = document.createElement('canvas');
         canvas.width = 256;
         canvas.height = 256;
         const ctx = canvas.getContext('2d');
         
-        // Base gray plate color
-        ctx.fillStyle = '#a3a3a3';
+        // Darker, balanced base grey plate color
+        ctx.fillStyle = '#6b6b6b';
         ctx.fillRect(0, 0, 256, 256);
         
         // Tile grid border lines
-        ctx.strokeStyle = '#8a8a8a';
+        ctx.strokeStyle = '#525252';
         ctx.lineWidth = 4;
         ctx.strokeRect(0, 0, 256, 256);
 
-        // Helper function to draw a classic Roblox stud
+        // Helper function to draw a classic Roblox stud with adjusted grey tones
         function drawStud(x, y, radius) {
             // Outer shadow rim
-            ctx.fillStyle = '#b8b8b8';
+            ctx.fillStyle = '#5c5c5c';
             ctx.beginPath();
             ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
             ctx.fill();
 
             // Main raised stud top
-            ctx.fillStyle = '#c7c7c7';
+            ctx.fillStyle = '#7a7a7a';
             ctx.beginPath();
             ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();
 
             // Inner top highlight
-            ctx.fillStyle = '#dadada';
+            ctx.fillStyle = '#8f8f8f';
             ctx.beginPath();
             ctx.arc(x - 3, y - 3, radius * 0.35, 0, Math.PI * 2);
             ctx.fill();
@@ -95,7 +95,7 @@
         const floorGeometry = new THREE.PlaneGeometry(30, 30);
         const floorMaterial = new THREE.MeshStandardMaterial({ 
             map: floorTexture,
-            roughness: 0.6,
+            roughness: 0.7,
             metalness: 0.1
         });
         const floor = new THREE.Mesh(floorGeometry, floorMaterial);
