@@ -72,8 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // 1. Rotation and alignment
-                model.rotation.y = 0; 
+                // 1. Rotated 180 degrees (Math.PI) to fix orientation
+                model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
                 // 2. Compute bounding box and center/snap feet to ground
@@ -117,7 +117,7 @@
 
         player.position.set(0, 0, 0);
 
-        // 5. Movement Variables (Camera controls removed for locked 3rd-person view)
+        // 5. Movement Variables
         const keys = { w: false, a: false, s: false, d: false };
         const speed = 0.15;
 
@@ -140,7 +140,6 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // World-relative movement directions (Fixed directions regardless of camera)
             let moveX = 0;
             let moveZ = 0;
 
@@ -154,8 +153,8 @@
                 player.position.x += (moveX / length) * speed;
                 player.position.z += (moveZ / length) * speed;
 
-                // Smoothly rotate character toward movement direction
-                const targetAngle = Math.atan2(moveX, moveZ);
+                // Target angle with 180-degree flip offset (Math.PI) to match character model rotation
+                const targetAngle = Math.atan2(moveX, moveZ) + Math.PI;
                 player.rotation.y = targetAngle;
                 currentFacingAngle = targetAngle;
 
@@ -178,12 +177,11 @@
             const cameraDistance = 6;
             const cameraHeight = 2.5;
 
-            // Position camera directly behind the player's back based on their heading
+            // Position camera behind the player based on their heading
             camera.position.x = player.position.x - Math.sin(currentFacingAngle) * cameraDistance;
             camera.position.z = player.position.z - Math.cos(currentFacingAngle) * cameraDistance;
             camera.position.y = player.position.y + cameraHeight;
 
-            // Look slightly above the player's base position (toward their upper body/head)
             camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
             renderer.render(scene, camera);
