@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Smooth Movement</title>
+    <title>3D Baseplate Explorer - Roblox Studs</title>
     <style>
         body {
             margin: 0;
@@ -44,19 +44,63 @@
         directionalLight.position.set(10, 20, 10);
         scene.add(directionalLight);
 
-        // 3. Create the 3D Baseplate (Floor)
+        // 3. Procedural Roblox Stud Texture Generation
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        
+        // Base gray plate color
+        ctx.fillStyle = '#a3a3a3';
+        ctx.fillRect(0, 0, 256, 256);
+        
+        // Tile grid border lines
+        ctx.strokeStyle = '#8a8a8a';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(0, 0, 256, 256);
+
+        // Helper function to draw a classic Roblox stud
+        function drawStud(x, y, radius) {
+            // Outer shadow rim
+            ctx.fillStyle = '#b8b8b8';
+            ctx.beginPath();
+            ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main raised stud top
+            ctx.fillStyle = '#c7c7c7';
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner top highlight
+            ctx.fillStyle = '#dadada';
+            ctx.beginPath();
+            ctx.arc(x - 3, y - 3, radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Draw 4 classic studs in the quadrants of the tile
+        drawStud(64, 64, 38);
+        drawStud(192, 64, 38);
+        drawStud(64, 192, 38);
+        drawStud(192, 192, 38);
+
+        const floorTexture = new THREE.CanvasTexture(canvas);
+        floorTexture.wrapS = THREE.RepeatWrapping;
+        floorTexture.wrapT = THREE.RepeatWrapping;
+        floorTexture.repeat.set(25, 25); // Repeats the stud pattern across the floor
+
+        // Create the 3D Baseplate (Floor)
         const floorGeometry = new THREE.PlaneGeometry(30, 30);
         const floorMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0x22222d, 
-            roughness: 0.8 
+            map: floorTexture,
+            roughness: 0.6,
+            metalness: 0.1
         });
         const floor = new THREE.Mesh(floorGeometry, floorMaterial);
         floor.rotation.x = -Math.PI / 2;
         scene.add(floor);
-
-        const gridHelper = new THREE.GridHelper(30, 30, 0x00ffcc, 0x444455);
-        gridHelper.position.y = 0.01;
-        scene.add(gridHelper);
 
         // 4. Player Group & GLB Model Loading with Height Adjustment & Animation
         const player = new THREE.Group();
@@ -155,7 +199,7 @@
                 targetMoveZ /= length;
             }
 
-            // Smoothly interpolate (lerp) movement velocity for fluid acceleration/deceleration
+            // Smoothly interpolate movement velocity for fluid acceleration/deceleration
             currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX * speed, 0.15);
             currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ * speed, 0.15);
 
@@ -166,7 +210,6 @@
             if (targetMoveX !== 0 || targetMoveZ !== 0) {
                 const targetAngle = Math.atan2(targetMoveX, targetMoveZ) + Math.PI;
                 
-                // Handle short-angle rotation interpolation smoothly without snapping
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
