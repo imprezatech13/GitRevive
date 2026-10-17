@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Fixed Controls</title>
+    <title>3D Baseplate Explorer - Smooth Controls</title>
     <style>
         body {
             margin: 0;
@@ -146,10 +146,10 @@
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ += 1; // Forward (away from camera)
-            if (keys.s) inputZ -= 1; // Backward (toward camera)
-            if (keys.a) inputX -= 1; // Left strafe
-            if (keys.d) inputX += 1; // Right strafe
+            if (keys.w) inputZ += 1; // Walk forward (away from camera)
+            if (keys.s) inputZ -= 1; // Walk backward (toward camera)
+            if (keys.a) inputX -= 1; // Strafe left
+            if (keys.d) inputX += 1; // Strafe right
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
@@ -162,13 +162,6 @@
 
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
-
-                // Smooth rotation turning cleanly toward movement direction
-                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
-                let angleDiff = targetAngle - player.rotation.y;
-                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-                player.rotation.y += angleDiff * 0.15;
 
                 // Play walk animation when moving
                 if (walkAction && !walkAction.isRunning()) {
@@ -190,6 +183,9 @@
             player.position.x += currentMoveX;
             player.position.z += currentMoveZ;
 
+            // Keep character facing forward steadily without spinning out
+            player.rotation.y = THREE.MathUtils.lerp(player.rotation.y, 0, 0.15);
+
             // Keep player within boundaries
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
@@ -198,8 +194,8 @@
             const camDistance = 6;
             const camHeight = 2.5;
 
-            const idealX = player.position.x - Math.sin(player.rotation.y) * camDistance;
-            const idealZ = player.position.z - Math.cos(player.rotation.y) * camDistance;
+            const idealX = player.position.x;
+            const idealZ = player.position.z + camDistance;
             const idealY = player.position.y + camHeight;
 
             camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.25);
