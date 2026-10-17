@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Character Flipped</title>
+    <title>3D Baseplate Explorer - Smooth Turning & Animation</title>
     <style>
         body {
             margin: 0;
@@ -72,7 +72,7 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Rotated the model 180 degrees so it faces away from the camera
+                // Model oriented correctly
                 model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
@@ -140,7 +140,7 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Fixed camera reference vectors on the XZ plane
+            // Camera reference vectors on the XZ plane
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
 
@@ -164,6 +164,13 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
+                // Smoothly rotate toward movement direction using shortest angle wrapping
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+                let angleDiff = targetAngle - player.rotation.y;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                player.rotation.y += angleDiff * 0.2;
+
                 // Play walk animation when moving
                 if (walkAction && !walkAction.isRunning()) {
                     walkAction.reset().play();
@@ -183,9 +190,6 @@
 
             player.position.x += currentMoveX;
             player.position.z += currentMoveZ;
-
-            // Keep character facing forward steadily without spinning out
-            player.rotation.y = THREE.MathUtils.lerp(player.rotation.y, 0, 0.15);
 
             // Keep player within boundaries
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
