@@ -72,8 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // 1. Apply rotation first so bounds match orientation
-                model.rotation.y = Math.PI / 2;
+                // 1. Adjusted rotation so the character faces forward properly
+                model.rotation.y = 0; // Change to Math.PI or -Math.PI / 2 if needed
                 model.updateMatrixWorld(true);
 
                 // 2. Compute bounding box and center/snap feet to ground
