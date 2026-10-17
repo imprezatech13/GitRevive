@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Eagle-Eye View</title>
+    <title>3D Baseplate Explorer - Smooth Movement</title>
     <style>
         body {
             margin: 0;
@@ -117,9 +117,11 @@
 
         player.position.set(0, 0, 0);
 
-        // 5. Movement Variables
+        // 5. Movement Variables & Smooth Momentum
         const keys = { w: false, a: false, s: false, d: false };
         const speed = 0.15;
+        let currentMoveX = 0;
+        let currentMoveZ = 0;
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -138,30 +140,48 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            let moveX = 0;
-            let moveZ = 0;
+            // Determine target input direction
+            let targetMoveX = 0;
+            let targetMoveZ = 0;
 
-            if (keys.w) moveZ -= 1;
-            if (keys.s) moveZ += 1;
-            if (keys.a) moveX -= 1;
-            if (keys.d) moveX += 1;
+            if (keys.w) targetMoveZ -= 1;
+            if (keys.s) targetMoveZ += 1;
+            if (keys.a) targetMoveX -= 1;
+            if (keys.d) targetMoveX += 1;
 
-            if (moveX !== 0 || moveZ !== 0) {
-                const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
-                player.position.x += (moveX / length) * speed;
-                player.position.z += (moveZ / length) * speed;
+            if (targetMoveX !== 0 || targetMoveZ !== 0) {
+                const length = Math.sqrt(targetMoveX * targetMoveX + targetMoveZ * targetMoveZ);
+                targetMoveX /= length;
+                targetMoveZ /= length;
+            }
 
-                // Smoothly rotate character toward movement direction
-                player.rotation.y = Math.atan2(moveX, moveZ) + Math.PI;
+            // Smoothly interpolate (lerp) movement velocity for fluid acceleration/deceleration
+            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX * speed, 0.15);
+            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ * speed, 0.15);
+
+            player.position.x += currentMoveX;
+            player.position.z += currentMoveZ;
+
+            // Smooth rotation turning toward movement direction
+            if (targetMoveX !== 0 || targetMoveZ !== 0) {
+                const targetAngle = Math.atan2(targetMoveX, targetMoveZ) + Math.PI;
+                
+                // Handle short-angle rotation interpolation smoothly without snapping
+                let angleDiff = targetAngle - player.rotation.y;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                player.rotation.y += angleDiff * 0.15;
 
                 // Play walk animation when moving
                 if (walkAction && !walkAction.isRunning()) {
                     walkAction.reset().play();
                 }
             } else {
-                // Stop animation when standing still
-                if (walkAction && walkAction.isRunning()) {
-                    walkAction.stop();
+                // Stop animation when standing still and movement has settled
+                if (Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
+                    if (walkAction && walkAction.isRunning()) {
+                        walkAction.stop();
+                    }
                 }
             }
 
@@ -169,7 +189,7 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Fixed Eagle-Eye Overhead View (Shows the whole 30x30 baseplate)
+            // Fixed Eagle-Eye Overhead View
             camera.position.x = 0;
             camera.position.y = 22;
             camera.position.z = 18;
