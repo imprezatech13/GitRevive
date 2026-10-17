@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer</title>
+    <title>3D Baseplate Explorer - Controls Fixed</title>
     <style>
         body {
             margin: 0;
@@ -72,7 +72,7 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Correct orientation so model faces away from camera properly
+                // Model orientation
                 model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
@@ -147,8 +147,9 @@
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ += 1; 
-            if (keys.s) inputZ -= 1; 
+            // Corrected W/S mapping so W moves forward and S moves backward
+            if (keys.w) inputZ -= 1; 
+            if (keys.s) inputZ += 1; 
             if (keys.a) inputX -= 1; 
             if (keys.d) inputX += 1; 
 
