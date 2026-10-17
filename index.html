@@ -232,10 +232,10 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Fixed Eagle-Eye Overhead View
+            // Fixed Closer Eagle-Eye Overhead View (Zoomed In)
             camera.position.x = 0;
-            camera.position.y = 22;
-            camera.position.z = 18;
+            camera.position.y = 14;
+            camera.position.z = 10;
             camera.lookAt(0, 0, 0);
 
             renderer.render(scene, camera);
