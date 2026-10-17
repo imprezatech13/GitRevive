@@ -60,6 +60,8 @@
 
         // 4. Player Group & GLB Model Loading with Height Adjustment & Animation
         const player = new THREE.Group();
+        player.position.set(0, 0, 0);
+        player.rotation.y = Math.PI; // Initialize spawn rotation so it faces away from camera instantly!
         scene.add(player);
 
         let mixer;
@@ -72,8 +74,7 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Permanently flip the model 180 degrees inside the player group
-                model.rotation.y = Math.PI; 
+                model.rotation.y = 0; 
                 model.updateMatrixWorld(true);
 
                 // Compute bounding box and center/snap feet to ground
@@ -114,8 +115,6 @@
                 console.error('Error loading character.glb:', error);
             }
         );
-
-        player.position.set(0, 0, 0);
 
         // 5. Movement Variables & Smooth Momentum
         const keys = { w: false, a: false, s: false, d: false };
@@ -164,8 +163,8 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Standard smooth rotation toward movement direction
-                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+                // Smoothly rotate toward movement direction
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z) + Math.PI;
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
