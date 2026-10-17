@@ -58,11 +58,13 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Auto-Centering
+        // 4. Player Group & GLB Model Loading with Animation & Rotation
         const player = new THREE.Group();
         scene.add(player);
 
-        let mixer; // Animation mixer if your GLB has animations built-in
+        let mixer;
+        let walkAction;
+        const clock = new THREE.Clock();
 
         const loader = new THREE.GLTFLoader();
         loader.load(
@@ -74,22 +76,22 @@
                 const box = new THREE.Box3().setFromObject(model);
                 const center = box.getCenter(new THREE.Vector3());
                 
-                // Center the model horizontally and place its feet precisely at y = 0
                 model.position.x = -center.x;
                 model.position.z = -center.z;
                 model.position.y = -box.min.y; 
 
+                // Rotate model 90 degrees to face forward correctly (adjust if needed: Math.PI / 2 or -Math.PI / 2)
+                model.rotation.y = Math.PI / 2;
+
                 player.add(model);
 
-                // Check if the GLB file contains built-in animations (like a walking cycle)
+                // Setup built-in animations if available in the .glb file
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
-                    // Plays the first animation by default
-                    const action = mixer.clipAction(gltf.animations[0]);
-                    action.play();
+                    walkAction = mixer.clipAction(gltf.animations[0]);
                 }
 
-                console.log('Character .glb loaded and auto-aligned successfully!');
+                console.log('Character .glb loaded, rotated, and aligned successfully!');
             }, 
             undefined, 
             function (error) {
@@ -110,7 +112,6 @@
         let isRightMouseDown = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
-        const clock = new THREE.Clock();
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -154,7 +155,7 @@
             requestAnimationFrame(animate);
 
             const delta = clock.getDelta();
-            if (mixer) mixer.update(delta); // Update any built-in GLB animations
+            if (mixer) mixer.update(delta);
 
             const forwardX = Math.sin(cameraAngle);
             const forwardZ = Math.cos(cameraAngle);
@@ -175,6 +176,16 @@
                 player.position.z += (moveZ / length) * speed;
 
                 player.rotation.y = Math.atan2(moveX, moveZ);
+
+                // Play animation when moving
+                if (walkAction && !walkAction.isRunning()) {
+                    walkAction.reset().play();
+                }
+            } else {
+                // Stop animation when standing still
+                if (walkAction && walkAction.isRunning()) {
+                    walkAction.stop();
+                }
             }
 
             // Keep player within boundaries
