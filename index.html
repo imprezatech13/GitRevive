@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Inverted Controls</title>
+    <title>3D Baseplate Explorer - Joystick Controls</title>
     <style>
         body {
             margin: 0;
@@ -139,30 +139,42 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Determine target input direction (Inverted W/S and A/D)
+            // Camera-Relative Joystick Input Calculation
+            // Determine camera forward and right directions on the XZ plane
+            const camForward = new THREE.Vector3(0, 0, -1);
+            const camRight = new THREE.Vector3(1, 0, 0);
+
+            let inputX = 0;
+            let inputZ = 0;
+
+            if (keys.w) inputZ += 1; // Away from camera
+            if (keys.s) inputZ -= 1; // Toward camera
+            if (keys.a) inputX -= 1; // Left across screen
+            if (keys.d) inputX += 1; // Right across screen
+
             let targetMoveX = 0;
             let targetMoveZ = 0;
 
-            if (keys.w) targetMoveZ += 1;
-            if (keys.s) targetMoveZ -= 1;
-            if (keys.a) targetMoveX += 1;
-            if (keys.d) targetMoveX -= 1;
+            if (inputX !== 0 || inputZ !== 0) {
+                // Combine camera axes with user inputs for true joystick feel
+                const moveDir = new THREE.Vector3();
+                moveDir.addScaledVector(camForward, inputZ);
+                moveDir.addScaledVector(camRight, inputX);
+                moveDir.normalize();
 
-            if (targetMoveX !== 0 || targetMoveZ !== 0) {
-                const length = Math.sqrt(targetMoveX * targetMoveX + targetMoveZ * targetMoveZ);
-                targetMoveX /= length;
-                targetMoveZ /= length;
+                targetMoveX = moveDir.x * speed;
+                targetMoveZ = moveDir.z * speed;
             }
 
             // Smoothly interpolate movement velocity for fluid acceleration/deceleration
-            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX * speed, 0.15);
-            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ * speed, 0.15);
+            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
+            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
 
             player.position.x += currentMoveX;
             player.position.z += currentMoveZ;
 
             // Smooth rotation turning toward movement direction
-            if (targetMoveX !== 0 || targetMoveZ !== 0) {
+            if (inputX !== 0 || inputZ !== 0) {
                 const targetAngle = Math.atan2(targetMoveX, targetMoveZ);
                 
                 let angleDiff = targetAngle - player.rotation.y;
