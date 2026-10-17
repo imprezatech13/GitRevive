@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - R6 Noob with Face</title>
+    <title>3D Baseplate Explorer - Custom R6 Noob</title>
     <style>
         body {
             margin: 0;
@@ -73,31 +73,9 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // --- GENERATE CLASSIC FACE TEXTURE PROGRAMMATICALLY ---
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        
-        // Yellow background
-        ctx.fillStyle = '#f3d633';
-        ctx.fillRect(0, 0, 128, 128);
-        
-        // Eyes
-        ctx.fillStyle = '#000000';
-        ctx.beginPath();
-        ctx.arc(40, 45, 8, 0, Math.PI * 2);
-        ctx.arc(88, 45, 8, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Classic Smile Curve
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = '#000000';
-        ctx.beginPath();
-        ctx.arc(64, 60, 32, 0.1 * Math.PI, 0.9 * Math.PI, false);
-        ctx.stroke();
-
-        const faceTexture = new THREE.CanvasTexture(canvas);
+        // --- LOAD YOUR UPLOADED FACE IMAGE ---
+        const textureLoader = new THREE.TextureLoader();
+        const faceTexture = textureLoader.load('face.jpg');
 
         // 4. Build Custom R6 Character Model
         const player = new THREE.Group();
@@ -109,14 +87,14 @@
         torso.position.y = 1.7;
         player.add(torso);
 
-        // Head (Applying face texture to the front face index 4)
+        // Head (Applying your face.jpg to the front face)
         const headGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
         const headMaterials = [
             new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // right
             new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // left
             new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // top
             new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // bottom
-            new THREE.MeshStandardMaterial({ map: faceTexture }), // front with face
+            new THREE.MeshStandardMaterial({ map: faceTexture, color: 0xffffff }), // front (face)
             new THREE.MeshStandardMaterial({ color: 0xf3d633 })  // back
         ];
         const head = new THREE.Mesh(headGeo, headMaterials);
