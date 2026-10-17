@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Controls Fixed</title>
+    <title>3D Baseplate Explorer - Controls Final Fix</title>
     <style>
         body {
             margin: 0;
@@ -147,11 +147,11 @@
             let inputX = 0;
             let inputZ = 0;
 
-            // Corrected W/S mapping so W moves forward and S moves backward
-            if (keys.w) inputZ -= 1; 
-            if (keys.s) inputZ += 1; 
-            if (keys.a) inputX -= 1; 
-            if (keys.d) inputX += 1; 
+            // Explicit vector mapping: W moves forward into scene, S moves backward toward camera
+            if (keys.w) inputZ = 1;  
+            if (keys.s) inputZ = -1; 
+            if (keys.a) inputX = -1; 
+            if (keys.d) inputX = 1;  
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
