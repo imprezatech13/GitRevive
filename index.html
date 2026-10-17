@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - GLB Character</title>
+    <title>3D Baseplate Explorer - GLB Character with Animations</title>
     <style>
         body {
             margin: 0;
@@ -58,12 +58,12 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading
+        // 4. Player Group & GLB Model Loading with Advanced Animation Handling
         const player = new THREE.Group();
         scene.add(player);
 
         let mixer;
-        let walkAction;
+        let activeAction;
         const clock = new THREE.Clock();
 
         const loader = new THREE.GLTFLoader();
@@ -72,28 +72,39 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // 1. Apply rotation FIRST so bounds calculate correctly based on orientation
-                // (If it's facing the wrong way after this, change to -Math.PI / 2 or 0)
+                // 1. Apply rotation first so bounds match orientation
                 model.rotation.y = Math.PI / 2;
 
-                // 2. Compute bounding box AFTER rotation
+                // 2. Compute bounding box and center/snap feet to ground
                 const box = new THREE.Box3().setFromObject(model);
                 const center = box.getCenter(new THREE.Vector3());
                 
-                // 3. Center perfectly and place feet precisely on the ground
                 model.position.x -= center.x;
                 model.position.z -= center.z;
                 model.position.y -= box.min.y; 
 
                 player.add(model);
 
-                // Setup built-in animations if available
+                // 3. Setup Animations
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
-                    walkAction = mixer.clipAction(gltf.animations[0]);
+                    
+                    // Print available animation names to your browser console (F12 -> Console)
+                    console.log("Found animations in GLB:", gltf.animations.map(a => a.name));
+
+                    // Automatically try to find a walk/run animation, otherwise default to the first one
+                    let animClip = gltf.animations[0];
+                    const foundWalk = gltf.animations.find(a => 
+                        a.name.toLowerCase().includes('walk') || 
+                        a.name.toLowerCase().includes('run') ||
+                        a.name.toLowerCase().includes('move')
+                    );
+                    if (foundWalk) animClip = foundWalk;
+
+                    activeAction = mixer.clipAction(animClip);
                 }
 
-                console.log('Character .glb loaded and perfectly centered!');
+                console.log('Character .glb loaded, centered, and animation-ready!');
             }, 
             undefined, 
             function (error) {
@@ -157,7 +168,7 @@
             requestAnimationFrame(animate);
 
             const delta = clock.getDelta();
-            if (mixer) mixer.update(delta);
+            if (mixer) mixer.update(delta); // Updates the animation frames
 
             const forwardX = Math.sin(cameraAngle);
             const forwardZ = Math.cos(cameraAngle);
@@ -179,14 +190,14 @@
 
                 player.rotation.y = Math.atan2(moveX, moveZ);
 
-                // Play animation when moving
-                if (walkAction && !walkAction.isRunning()) {
-                    walkAction.reset().play();
+                // Play walking/running animation when moving
+                if (activeAction && !activeAction.isRunning()) {
+                    activeAction.reset().play();
                 }
             } else {
                 // Stop animation when standing still
-                if (walkAction && walkAction.isRunning()) {
-                    walkAction.stop();
+                if (activeAction && activeAction.isRunning()) {
+                    activeAction.stop();
                 }
             }
 
