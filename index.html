@@ -167,4 +167,58 @@
                 // Smoothly rotate toward movement direction using shortest angle wrapping
                 const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
-                while (angleDiff < -Math.PI) angleDiff +=
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                player.rotation.y += angleDiff * 0.2;
+
+                // Play walk animation when moving
+                if (walkAction && !walkAction.isRunning()) {
+                    walkAction.reset().play();
+                }
+            } else {
+                // Stop animation when standing still and movement has settled
+                if (Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
+                    if (walkAction && walkAction.isRunning()) {
+                        walkAction.stop();
+                    }
+                }
+            }
+
+            // Smoothly interpolate movement velocity for fluid acceleration/deceleration
+            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
+            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
+
+            player.position.x += currentMoveX;
+            player.position.z += currentMoveZ;
+
+            // Keep player within boundaries
+            player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
+            player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
+
+            // Third-Person Camera Tracking
+            const camDistance = 6;
+            const camHeight = 2.5;
+
+            const idealX = player.position.x;
+            const idealZ = player.position.z + camDistance;
+            const idealY = player.position.y + camHeight;
+
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.25);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.25);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.25);
+
+            camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
