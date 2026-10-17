@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - GLB Character</title>
+    <title>3D Baseplate Explorer</title>
     <style>
         body {
             margin: 0;
@@ -19,8 +19,6 @@
 
     <!-- Import Three.js from a CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Import GLTFLoader for .glb files -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 
     <script>
         // 1. Scene, Camera, and Renderer Setup
@@ -58,27 +56,72 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading
+        // --- LOAD YOUR UPLOADED FACE IMAGE (PNG) ---
+        const textureLoader = new THREE.TextureLoader();
+        const faceTexture = textureLoader.load('face.png');
+
+        // 4. Build Custom R6 Character Model
         const player = new THREE.Group();
+
+        // Torso
+        const torsoGeo = new THREE.BoxGeometry(1.2, 1.2, 0.7);
+        const torsoMat = new THREE.MeshStandardMaterial({ color: 0x007acc });
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = 1.7;
+        player.add(torso);
+
+        // Cylinder Head Setup
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 2.65;
+
+        // Yellow Cylinder Head Mesh
+        const headGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.9, 32);
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
+        const headMesh = new THREE.Mesh(headGeo, headMat);
+        headGroup.add(headMesh);
+
+        // Front Face Decal Plane
+        const faceGeo = new THREE.PlaneGeometry(0.7, 0.7);
+        const faceMat = new THREE.MeshStandardMaterial({ 
+            map: faceTexture, 
+            transparent: true, 
+            roughness: 0.5 
+        });
+        const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+        faceMesh.position.set(0, 0, 0.46);
+        headGroup.add(faceMesh);
+
+        player.add(headGroup);
+
+        // Arms
+        const armGeo = new THREE.BoxGeometry(0.65, 1.4, 0.6);
+        armGeo.translate(0, -0.5, 0); // Pivot from shoulder
+        const armMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
+        
+        const leftArm = new THREE.Mesh(armGeo, armMat);
+        leftArm.position.set(-0.92, 2.1, 0);
+        player.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, armMat);
+        rightArm.position.set(0.92, 2.1, 0);
+        player.add(rightArm);
+
+        // Legs
+        const legGeo = new THREE.BoxGeometry(0.55, 1.4, 0.6);
+        legGeo.translate(0, -0.5, 0); // Pivot from hip
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x658d35 });
+
+        const leftLeg = new THREE.Mesh(legGeo, legMat);
+        leftLeg.position.set(-0.3, 1.1, 0);
+        player.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, legMat);
+        rightLeg.position.set(0.3, 1.1, 0);
+        player.add(rightLeg);
+
+        // Shift player up so feet rest nicely on the floor instead of sinking
+        player.position.set(0, 0.3, 0);
         scene.add(player);
-
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-            'character.glb', 
-            function (gltf) {
-                const model = gltf.scene;
-                // Scale or position your model if needed (e.g., model.scale.set(1, 1, 1);)
-                player.add(model);
-            }, 
-            function (xhr) {
-                console.log((xhr.loaded / xhr.total * 100) + '% loaded');
-            }, 
-            function (error) {
-                console.error('An error happened while loading the GLB model:', error);
-            }
-        );
-
-        player.position.set(0, 0, 0);
 
         // 5. Movement and Camera Variables
         const keys = { w: false, a: false, s: false, d: false };
@@ -91,6 +134,7 @@
         let isRightMouseDown = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
+        let walkCycle = 0; 
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -152,6 +196,19 @@
                 player.position.z += (moveZ / length) * speed;
 
                 player.rotation.y = Math.atan2(moveX, moveZ);
+
+                // --- WALKING ANIMATION ---
+                walkCycle += 0.15; 
+                leftLeg.rotation.x = Math.sin(walkCycle) * 0.8;
+                rightLeg.rotation.x = -Math.sin(walkCycle) * 0.8;
+                leftArm.rotation.x = -Math.sin(walkCycle) * 0.8;
+                rightArm.rotation.x = Math.sin(walkCycle) * 0.8;
+            } else {
+                walkCycle = 0;
+                leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.1);
+                rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.1);
+                leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0, 0.1);
+                rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0, 0.1);
             }
 
             // Keep player within boundaries
