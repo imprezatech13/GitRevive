@@ -58,7 +58,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Smart Animation Filtering
+        // 4. Player Group & GLB Model Loading with Height Adjustment & Animation
         const player = new THREE.Group();
         scene.add(player);
 
@@ -72,50 +72,42 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Optional: If your model is too big or too small, uncomment and change this scale number:
-                // model.scale.set(1, 1, 1);
-
                 // 1. Apply rotation first so bounds match orientation
                 model.rotation.y = Math.PI / 2;
-
-                // Ensure world matrix is updated before calculating bounding box
                 model.updateMatrixWorld(true);
 
-                // 2. Compute precise bounding box to center and snap feet to ground (y = 0)
+                // 2. Compute bounding box and center/snap feet to ground
                 const box = new THREE.Box3().setFromObject(model);
                 const center = box.getCenter(new THREE.Vector3());
                 
                 model.position.x -= center.x;
                 model.position.z -= center.z;
-                model.position.y -= box.min.y; // Snaps feet right to the baseplate floor
+                model.position.y -= box.min.y; 
+
+                // Height offset fix (Increase if sinking, decrease if floating)
+                const modelHeightOffset = 0.0; 
+                model.position.y += modelHeightOffset;
 
                 player.add(model);
 
-                // 3. Smart Animation Selection (Finds walk/run instead of picking climbing)
+                // 3. Smart Animation Selection
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
                     
-                    console.log("Available animations in GLB:", gltf.animations.map(a => a.name));
-
-                    // Look for a walk or run animation specifically
                     let selectedAnim = gltf.animations.find(anim => 
                         anim.name.toLowerCase().includes('walk') || 
                         anim.name.toLowerCase().includes('run') ||
                         anim.name.toLowerCase().includes('move')
                     );
 
-                    // Fallback to the first animation if no walk/run keyword is found
                     if (!selectedAnim) {
                         selectedAnim = gltf.animations[0];
                     }
 
-                    console.log("Playing animation:", selectedAnim.name);
                     walkAction = mixer.clipAction(selectedAnim);
-                } else {
-                    console.log("No animations found in this GLB file.");
                 }
 
-                console.log('Character loaded, centered, and aligned!');
+                console.log('Character loaded, aligned, and animation-ready!');
             }, 
             undefined, 
             function (error) {
