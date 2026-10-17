@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer 4.0</title>
+    <title>3D Baseplate Explorer</title>
     <style>
         body {
             margin: 0;
@@ -30,7 +30,7 @@
 <body>
 
     <div id="info">
-        <h1>🌟 3D Baseplate Explorer 4.0</h1>
+        <h1>🌟 3D Baseplate Explorer</h1>
         <p>Use <strong>W, A, S, D</strong> to move. Hold <strong>RIGHT-CLICK</strong> to rotate camera. Use <strong>SCROLL WHEEL</strong> to zoom!</p>
     </div>
 
@@ -49,14 +49,13 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
 
-        // Prevent right-click context menu so we can use it for camera rotation
         window.addEventListener('contextmenu', (e) => e.preventDefault());
 
         // 2. Add Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
         scene.add(ambientLight);
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.9);
         directionalLight.position.set(10, 20, 10);
         scene.add(directionalLight);
 
@@ -74,22 +73,55 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Create the Player Character (3D Cube)
-        const playerGeometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
-        const playerMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0x00ffcc, 
-            roughness: 0.3,
-            metalness: 0.2
-        });
-        const player = new THREE.Mesh(playerGeometry, playerMaterial);
-        player.position.y = 0.75;
+        // 4. Build a Custom 3D Character (Group of shapes)
+        const player = new THREE.Group();
+
+        // Body (Yellow torso)
+        const bodyGeo = new THREE.BoxGeometry(1, 1.2, 0.6);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffd700 });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.y = 1.1;
+        player.add(body);
+
+        // Head (Skin tone head)
+        const headGeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+        const head = new THREE.Mesh(headGeo, headMat);
+        head.position.y = 2.0;
+        player.add(head);
+
+        // Left Arm (Blue)
+        const armGeo = new THREE.BoxGeometry(0.3, 1.1, 0.4);
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x00a2ff });
+        const leftArm = new THREE.Mesh(armGeo, armMat);
+        leftArm.position.set(-0.7, 1.1, 0);
+        player.add(leftArm);
+
+        // Right Arm (Blue)
+        const rightArm = new THREE.Mesh(armGeo, armMat);
+        rightArm.position.set(0.7, 1.1, 0);
+        player.add(rightArm);
+
+        // Left Leg (Green)
+        const legGeo = new THREE.BoxGeometry(0.4, 1.1, 0.4);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x00aa55 });
+        const leftLeg = new THREE.Mesh(legGeo, legMat);
+        leftLeg.position.set(-0.3, 0.55, 0);
+        player.add(leftLeg);
+
+        // Right Leg (Green)
+        const rightLeg = new THREE.Mesh(legGeo, legMat);
+        rightLeg.position.set(0.3, 0.55, 0);
+        player.add(rightLeg);
+
+        // Position the whole character group on the baseplate
+        player.position.set(0, 0, 0);
         scene.add(player);
 
-        // 5. Orbit Camera & Movement Variables
+        // 5. Movement and Camera Variables
         const keys = { w: false, a: false, s: false, d: false };
         const speed = 0.15;
 
-        // Camera orbit angles and zoom
         let cameraAngle = 0;      
         let cameraHeight = 6;     
         let cameraDistance = 12;  
@@ -107,9 +139,9 @@
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
         });
 
-        // --- Mouse Right-Click & Drag Listeners ---
+        // --- Mouse Listeners ---
         window.addEventListener('mousedown', (e) => {
-            if (e.button === 2) { // Right click
+            if (e.button === 2) {
                 isRightMouseDown = true;
                 lastMouseX = e.clientX;
                 lastMouseY = e.clientY;
@@ -117,17 +149,13 @@
         });
 
         window.addEventListener('mouseup', (e) => {
-            if (e.button === 2) {
-                isRightMouseDown = false;
-            }
+            if (e.button === 2) isRightMouseDown = false;
         });
 
         window.addEventListener('mousemove', (e) => {
             if (!isRightMouseDown) return;
-
             const deltaX = e.clientX - lastMouseX;
             const deltaY = e.clientY - lastMouseY;
-
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
 
@@ -135,7 +163,6 @@
             cameraHeight = Math.max(2, Math.min(25, cameraHeight + deltaY * 0.05));
         });
 
-        // --- Scroll Wheel Zoom Listener ---
         window.addEventListener('wheel', (e) => {
             cameraDistance = Math.max(4, Math.min(30, cameraDistance + e.deltaY * 0.02));
         });
@@ -144,13 +171,11 @@
         function animate() {
             requestAnimationFrame(animate);
 
-            // Calculate camera forward and right directions on the XZ plane based on cameraAngle
             const forwardX = Math.sin(cameraAngle);
             const forwardZ = Math.cos(cameraAngle);
             const rightX = Math.sin(cameraAngle + Math.PI / 2);
             const rightZ = Math.cos(cameraAngle + Math.PI / 2);
 
-            // Move player relative to camera view direction
             let moveX = 0;
             let moveZ = 0;
 
@@ -159,33 +184,30 @@
             if (keys.a) { moveX -= rightX;   moveZ -= rightZ;   }
             if (keys.d) { moveX += rightX;   moveZ += rightZ;   }
 
-            // Normalize movement so diagonal movement isn't faster
             if (moveX !== 0 || moveZ !== 0) {
                 const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
                 player.position.x += (moveX / length) * speed;
                 player.position.z += (moveZ / length) * speed;
 
-                // Rotate player to face the direction they are moving
                 player.rotation.y = Math.atan2(moveX, moveZ);
             }
 
-            // Keep player within baseplate limits
+            // Keep player within boundaries
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Position camera smoothly orbiting the player
+            // Camera Orbit Logic
             camera.position.x = player.position.x + Math.sin(cameraAngle) * cameraDistance;
             camera.position.z = player.position.z + Math.cos(cameraAngle) * cameraDistance;
             camera.position.y = player.position.y + cameraHeight;
 
-            camera.lookAt(player.position.x, player.position.y + 0.5, player.position.z);
+            camera.lookAt(player.position.x, player.position.y + 1, player.position.z);
 
             renderer.render(scene, camera);
         }
 
         animate();
 
-        // Handle window resizing
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
