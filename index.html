@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Custom R6 Noob</title>
+    <title>3D Baseplate Explorer - Cylinder Head Noob</title>
     <style>
         body {
             margin: 0;
@@ -73,9 +73,9 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // --- LOAD YOUR UPLOADED FACE IMAGE ---
+        // --- LOAD YOUR UPLOADED FACE IMAGE (PNG) ---
         const textureLoader = new THREE.TextureLoader();
-        const faceTexture = textureLoader.load('face.jpg');
+        const faceTexture = textureLoader.load('face.png');
 
         // 4. Build Custom R6 Character Model
         const player = new THREE.Group();
@@ -87,19 +87,28 @@
         torso.position.y = 1.7;
         player.add(torso);
 
-        // Head (Applying your face.jpg to the front face)
-        const headGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
-        const headMaterials = [
-            new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // right
-            new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // left
-            new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // top
-            new THREE.MeshStandardMaterial({ color: 0xf3d633 }), // bottom
-            new THREE.MeshStandardMaterial({ map: faceTexture, color: 0xffffff }), // front (face)
-            new THREE.MeshStandardMaterial({ color: 0xf3d633 })  // back
-        ];
-        const head = new THREE.Mesh(headGeo, headMaterials);
-        head.position.y = 2.65;
-        player.add(head);
+        // Cylinder Head Setup
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 2.65;
+
+        // Yellow Cylinder Head Mesh
+        const headGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.9, 32);
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xf3d633 });
+        const headMesh = new THREE.Mesh(headGeo, headMat);
+        headGroup.add(headMesh);
+
+        // Front Face Decal Plane
+        const faceGeo = new THREE.PlaneGeometry(0.7, 0.7);
+        const faceMat = new THREE.MeshStandardMaterial({ 
+            map: faceTexture, 
+            transparent: true, 
+            roughness: 0.5 
+        });
+        const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+        faceMesh.position.set(0, 0, 0.46); // Position slightly in front of cylinder curve
+        headGroup.add(faceMesh);
+
+        player.add(headGroup);
 
         // Arms
         const armGeo = new THREE.BoxGeometry(0.65, 1.4, 0.6);
