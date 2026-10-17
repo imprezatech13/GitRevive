@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer 3.0</title>
+    <title>3D Baseplate Explorer 4.0</title>
     <style>
         body {
             margin: 0;
@@ -30,8 +30,8 @@
 <body>
 
     <div id="info">
-        <h1>🌟 3D Baseplate Explorer 3.0</h1>
-        <p>Use <strong>W, A, S, D</strong> to move. Click and <strong>drag mouse</strong> to rotate camera around you!</p>
+        <h1>🌟 3D Baseplate Explorer 4.0</h1>
+        <p>Use <strong>W, A, S, D</strong> to move. Hold <strong>RIGHT-CLICK</strong> to rotate camera. Use <strong>SCROLL WHEEL</strong> to zoom!</p>
     </div>
 
     <!-- Import Three.js from a CDN -->
@@ -48,6 +48,9 @@
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
+
+        // Prevent right-click context menu so we can use it for camera rotation
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
 
         // 2. Add Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -86,12 +89,12 @@
         const keys = { w: false, a: false, s: false, d: false };
         const speed = 0.15;
 
-        // Camera orbit angles
-        let cameraAngle = 0;      // Rotation around the player
-        let cameraHeight = 6;     // Height above the player
-        let cameraDistance = 12;  // Distance from the player
+        // Camera orbit angles and zoom
+        let cameraAngle = 0;      
+        let cameraHeight = 6;     
+        let cameraDistance = 12;  
 
-        let isMouseDown = false;
+        let isRightMouseDown = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
 
@@ -104,19 +107,23 @@
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
         });
 
-        // --- Mouse Orbit Listeners ---
+        // --- Mouse Right-Click & Drag Listeners ---
         window.addEventListener('mousedown', (e) => {
-            isMouseDown = true;
-            lastMouseX = e.clientX;
-            lastMouseY = e.clientY;
+            if (e.button === 2) { // Right click
+                isRightMouseDown = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            }
         });
 
-        window.addEventListener('mouseup', () => {
-            isMouseDown = false;
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 2) {
+                isRightMouseDown = false;
+            }
         });
 
         window.addEventListener('mousemove', (e) => {
-            if (!isMouseDown) return;
+            if (!isRightMouseDown) return;
 
             const deltaX = e.clientX - lastMouseX;
             const deltaY = e.clientY - lastMouseY;
@@ -124,9 +131,13 @@
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
 
-            // Adjust camera angle based on mouse movement
             cameraAngle -= deltaX * 0.005;
-            cameraHeight = Math.max(2, Math.min(20, cameraHeight + deltaY * 0.05));
+            cameraHeight = Math.max(2, Math.min(25, cameraHeight + deltaY * 0.05));
+        });
+
+        // --- Scroll Wheel Zoom Listener ---
+        window.addEventListener('wheel', (e) => {
+            cameraDistance = Math.max(4, Math.min(30, cameraDistance + e.deltaY * 0.02));
         });
 
         // 6. Game Loop
