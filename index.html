@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Smooth Turning & Animation</title>
+    <title>3D Baseplate Explorer</title>
     <style>
         body {
             margin: 0;
@@ -72,8 +72,8 @@
             function (gltf) {
                 const model = gltf.scene;
 
-                // Flipped 180 degrees so it faces away from the camera properly
-                model.rotation.y = 0; 
+                // Correct orientation so model faces away from camera properly
+                model.rotation.y = Math.PI; 
                 model.updateMatrixWorld(true);
 
                 // Compute bounding box and center/snap feet to ground
@@ -107,7 +107,7 @@
                     walkAction = mixer.clipAction(selectedAnim);
                 }
 
-                console.log('Character loaded, aligned, and animation-ready!');
+                console.log('Character loaded successfully!');
             }, 
             undefined, 
             function (error) {
@@ -136,7 +136,7 @@
         function animate() {
             requestAnimationFrame(animate);
 
-            // Update animation frames
+            // Update animation frames safely
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
