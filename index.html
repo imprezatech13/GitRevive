@@ -1,63 +1,103 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>ImprezaTech</title>
-  <style>
-    body {
-      background: #0f172a;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding-top: 100px;
-    }
-
-    h1 {
-      font-size: 50px;
-    }
-
-    p {
-      font-size: 20px;
-      color: #ffffff;
-    }
-
-    button {
-      margin-top: 20px;
-      padding: 12px 20px;
-      font-size: 16px;
-      border: none;
-      border-radius: 10px;
-      background: #ffffff;
-      color: black;
-      cursor: pointer;
-      display: block;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    button:hover {
-      background: #bfbfbf;
-    }
-
-    img {
-      display: block;
-      margin: 25px auto 0 auto;
-      width: 300px;
-      border-radius: 15px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Miner Clicker!</title>
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            padding: 50px;
+        }
+        h1 {
+            color: #00ffcc;
+        }
+        .score-board {
+            font-size: 24px;
+            margin: 20px 0;
+        }
+        #click-btn {
+            background: linear-gradient(45deg, #ff007f, #7f00ff);
+            border: none;
+            color: white;
+            font-size: 28px;
+            padding: 20px 40px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 0, 127, 0.5);
+            transition: transform 0.1s ease;
+        }
+        #click-btn:active {
+            transform: scale(0.95);
+        }
+        .upgrade-btn {
+            background-color: #1f2937;
+            border: 2px solid #00ffcc;
+            color: #00ffcc;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        .upgrade-btn:hover {
+            background-color: #00ffcc;
+            color: #0b0f19;
+        }
+    </style>
 </head>
-
 <body>
 
-  <h1>ImprezaTech</h1>
-  <p>My first GitHub website I've created!!</p>
+    <h1>🚀 Space Miner Clicker</h1>
+    <p>Mine stardust and build your galactic empire!</p>
 
-  <button onclick="alert('Hey! if your reading this, it works! im a professional coder (am i right guys?)')">
-    Click this button RIGHT NOW
-  </button>
+    <div class="score-board">
+        Stardust: <span id="score">0</span><br>
+        <small>Per Click: <span id="power">1</span></small>
+    </div>
 
-  <!-- IMAGE UNDER BUTTON -->
-  <img src="myimage.jpg" alt="My photo">
+    <button id="click-btn">✨ Mine Stardust!</button>
+    
+    <div>
+        <button class="upgrade-btn" id="upgrade-btn">Buy Laser Drill (Cost: <span id="cost">10</span> Stardust)</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let clickPower = 1;
+        let upgradeCost = 10;
+
+        const scoreEl = document.getElementById('score');
+        const powerEl = document.getElementById('power');
+        const costEl = document.getElementById('cost');
+        const clickBtn = document.getElementById('click-btn');
+        const upgradeBtn = document.getElementById('upgrade-btn');
+
+        // Click to mine stardust
+        clickBtn.addEventListener('click', () => {
+            score += clickPower;
+            scoreEl.textContent = score;
+        });
+
+        // Buy upgrade
+        upgradeBtn.addEventListener('click', () => {
+            if (score >= upgradeCost) {
+                score -= upgradeCost;
+                clickPower += 1;
+                upgradeCost = Math.floor(upgradeCost * 1.5); // Increase cost for next time
+                
+                scoreEl.textContent = score;
+                powerEl.textContent = clickPower;
+                costEl.textContent = upgradeCost;
+            } else {
+                alert("Not enough stardust!");
+            }
+        });
+    </script>
 
 </body>
 </html>
