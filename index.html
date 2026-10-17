@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Baseplate Explorer - Joystick Controls</title>
+    <title>3D Baseplate Explorer - Standard W/S Controls</title>
     <style>
         body {
             margin: 0;
@@ -139,16 +139,15 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera-Relative Joystick Input Calculation
-            // Determine camera forward and right directions on the XZ plane
+            // Camera-Relative Joystick Input Calculation (W = further, S = closer)
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
 
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ += 1; // Away from camera
-            if (keys.s) inputZ -= 1; // Toward camera
+            if (keys.w) inputZ += 1; // Further from camera
+            if (keys.s) inputZ -= 1; // Closer to camera
             if (keys.a) inputX -= 1; // Left across screen
             if (keys.d) inputX += 1; // Right across screen
 
@@ -156,7 +155,6 @@
             let targetMoveZ = 0;
 
             if (inputX !== 0 || inputZ !== 0) {
-                // Combine camera axes with user inputs for true joystick feel
                 const moveDir = new THREE.Vector3();
                 moveDir.addScaledVector(camForward, inputZ);
                 moveDir.addScaledVector(camRight, inputX);
