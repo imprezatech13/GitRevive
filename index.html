@@ -111,7 +111,7 @@
                         gear.scale.set(0.3, 0.3, 0.3);
                         scene.add(gear);
 
-                        console.log('Gear loaded and ready for world tracking!');
+                        console.log('Gear loaded and ready for precise world tracking!');
                     },
                     undefined,
                     function (error) {
@@ -209,6 +209,7 @@
         // Reusable vectors for smooth world tracking
         const armWorldPos = new THREE.Vector3();
         const armWorldQuat = new THREE.Quaternion();
+        const handOffset = new THREE.Vector3(0.0, -0.4, 0.15); // Local offset inside the hand
 
         // 6. Game Loop
         function animate() {
@@ -217,7 +218,7 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Update gear position to match Right_Arm_03 world transform every frame
+            // Update gear position and rotation to track Right_Arm_03 precisely
             if (gear && rightArmNode) {
                 rightArmNode.getWorldPosition(armWorldPos);
                 rightArmNode.getWorldQuaternion(armWorldQuat);
@@ -225,12 +226,13 @@
                 gear.position.copy(armWorldPos);
                 gear.quaternion.copy(armWorldQuat);
 
-                // Slide down the arm to the hand position and rotate nicely
-                gear.translateX(0.0);   
-                gear.translateY(-1.6); // Pushed further down the arm into the hand
-                gear.translateZ(0.15);  
+                // Apply local rotation to face forward in the hand
                 gear.rotateX(Math.PI / 2);
                 gear.rotateY(Math.PI);
+
+                // Apply properly oriented offset so it slots right into the palm
+                const currentOffset = handOffset.clone().applyQuaternion(armWorldQuat);
+                gear.position.add(currentOffset);
             }
 
             const camForward = new THREE.Vector3(0, 0, -1);
