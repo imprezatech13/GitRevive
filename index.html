@@ -230,9 +230,9 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Closer Third-Person Camera Tracking
-            const camDistance = 3.5; // Brought closer to the character (was 6)
-            const camHeight = 1.8;   // Lowered height slightly for a better angle (was 2.5)
+            // Classic Roblox Over-the-Shoulder Camera Tracking
+            const camDistance = 2.2; // Close up behind the avatar
+            const camHeight = 1.5;   // Positioned just above shoulder/head height
 
             const idealX = player.position.x;
             const idealZ = player.position.z + camDistance;
@@ -242,7 +242,7 @@
             camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.25);
             camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.25);
 
-            camera.lookAt(player.position.x, player.position.y + 1.0, player.position.z);
+            camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z);
 
             renderer.render(scene, camera);
         }
