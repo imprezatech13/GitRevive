@@ -30,10 +30,6 @@
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         
-        // Set fixed starting camera position and look at the center
-        camera.position.set(0, 2.5, 4.5);
-        camera.lookAt(0, 1.0, 0);
-
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
@@ -268,7 +264,16 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Camera remains completely fixed in place (no tracking/zooming)
+            // Locked-Distance Camera Tracking (Follows player X/Z smoothly without zooming in/out)
+            const targetCamX = player.position.x;
+            const targetCamZ = player.position.z + 4.5; // Keeps exact starting distance offset
+            const targetCamY = 2.5;                      // Keeps exact starting height
+
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.2);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.2);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.2);
+
+            camera.lookAt(player.position.x, player.position.y + 1.0, player.position.z);
 
             renderer.render(scene, camera);
         }
