@@ -95,24 +95,24 @@
 
                 player.add(model);
 
-                // Now load the Gear model, scale it, and position it inside Right_Arm_03
+                // Now load the Gear model, scale it, and position it relative to the right arm bone
                 loader.load(
                     'sword.glb',
                     function (gearGltf) {
                         const gear = gearGltf.scene;
                         
-                        // Perfect size
-                        gear.scale.set(0.3, 0.3, 0.3);
+                        // Adjusted scale so it looks normal-sized
+                        gear.scale.set(0.4, 0.4, 0.4);
 
                         // Target Right_Arm_03
                         let rightArmNode = model.getObjectByName('Right_Arm_03');
 
                         if (rightArmNode) {
                             rightArmNode.add(gear);
-                            // Moved down the arm and outward into the hand position
-                            gear.position.set(0.25, -0.7, 0.25);
+                            // Shifted down the arm and rotated into place
+                            gear.position.set(0, -1.2, 0.1);
                             gear.rotation.set(Math.PI / 2, Math.PI, 0);
-                            console.log('Gear repositioned into the hand!');
+                            console.log('Gear adjusted in right arm!');
                         } else {
                             gear.position.set(0.45, 0.65, 0.2);
                             gear.rotation.set(Math.PI / 2, Math.PI, 0); 
