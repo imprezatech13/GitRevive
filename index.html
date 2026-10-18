@@ -74,7 +74,7 @@
 
         // Load the Character Model
         loader.load(
-            'character.glb',[cite: 1]
+            'character.glb',
             function (gltf) {
                 const model = gltf.scene;
 
@@ -111,7 +111,7 @@
 
                         if (rightHandBone) {
                             rightHandBone.add(sword);
-                            sword.position.set(0, 0, 0); // adjust offset inside hand if needed
+                            sword.position.set(0, 0, 0); 
                         } else {
                             // Fallback position relative to player if bone name isn't found
                             sword.position.set(0.35, 1.1, 0.1);
