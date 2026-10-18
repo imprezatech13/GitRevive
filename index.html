@@ -58,14 +58,16 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Height Adjustment & Animation
+        // 4. Player Group & GLB Model Loading with Multi-Animation Support
         const player = new THREE.Group();
         player.position.set(0, 0, 0);
-        player.rotation.y = Math.PI; // Initialize spawn rotation so it faces away from camera instantly!
+        player.rotation.y = Math.PI; // Initialize spawn rotation so it faces away from camera instantly
         scene.add(player);
 
         let mixer;
-        let walkAction;
+        let actions = {}; // Stores all animation clips
+        let activeAction;
+        let prevAction;
         const clock = new THREE.Clock();
 
         const loader = new THREE.GLTFLoader();
@@ -91,21 +93,39 @@
 
                 player.add(model);
 
-                // Smart Animation Selection
+                // Setup Animation Mixer & Actions
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
-                    
-                    let selectedAnim = gltf.animations.find(anim => 
+
+                    // Print all available animation names to the browser console (Press F12 to check them!)
+                    console.log("Available animations in GLB:", gltf.animations.map(a => a.name));
+
+                    gltf.animations.forEach((clip) => {
+                        actions[clip.name] = mixer.clipAction(clip);
+                    });
+
+                    // Smart matching for walk and idle clips
+                    let walkClip = gltf.animations.find(anim => 
                         anim.name.toLowerCase().includes('walk') || 
                         anim.name.toLowerCase().includes('run') ||
                         anim.name.toLowerCase().includes('move')
                     );
 
-                    if (!selectedAnim) {
-                        selectedAnim = gltf.animations[0];
-                    }
+                    let idleClip = gltf.animations.find(anim => 
+                        anim.name.toLowerCase().includes('idle') || 
+                        anim.name.toLowerCase().includes('stand')
+                    );
 
-                    walkAction = mixer.clipAction(selectedAnim);
+                    // Fallbacks if names don't match keywords
+                    if (!walkClip) walkClip = gltf.animations[0];
+                    if (!idleClip) idleClip = gltf.animations[1] || gltf.animations[0];
+
+                    actions.walk = mixer.clipAction(walkClip);
+                    actions.idle = mixer.clipAction(idleClip);
+
+                    // Start playing idle animation by default
+                    activeAction = actions.idle;
+                    activeAction.play();
                 }
 
                 console.log('Character loaded successfully!');
@@ -115,6 +135,22 @@
                 console.error('Error loading character.glb:', error);
             }
         );
+
+        // Helper function for smooth animation crossfading
+        function fadeToAction(name, duration) {
+            if (!actions[name] || activeAction === actions[name]) return;
+
+            prevAction = activeAction;
+            activeAction = actions[name];
+
+            prevAction.fadeOut(duration);
+            activeAction
+                .reset()
+                .setEffectiveTimeScale(1)
+                .setEffectiveWeight(1)
+                .fadeIn(duration)
+                .play();
+        }
 
         // 5. Movement Variables & Smooth Momentum
         const keys = { w: false, a: false, s: false, d: false };
@@ -170,15 +206,15 @@
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
                 player.rotation.y += angleDiff * 0.2;
 
-                // Play walk animation when moving
-                if (walkAction && !walkAction.isRunning()) {
-                    walkAction.reset().play();
+                // Switch to walk animation smoothly
+                if (actions.walk) {
+                    fadeToAction('walk', 0.2);
                 }
             } else {
-                // Stop animation when standing still and movement has settled
+                // Switch back to idle animation when standing still and movement has settled
                 if (Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
-                    if (walkAction && walkAction.isRunning()) {
-                        walkAction.stop();
+                    if (actions.idle) {
+                        fadeToAction('idle', 0.2);
                     }
                 }
             }
