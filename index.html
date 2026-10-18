@@ -20,11 +20,9 @@
 </head>
 <body>
 
-    <!-- Import Three.js from a CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Import GLTFLoader to load .glb files -->
+    <!-- Import Three.js and Addons from synchronized CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <!-- Import OrbitControls for Roblox-style camera movement -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
     <script>
@@ -33,7 +31,7 @@
         scene.background = new THREE.Color(0x87ceeb);
         scene.fog = new THREE.Fog(0x87ceeb, 25, 100);
 
-        // Load sky texture
+        // Load sky texture with error handling
         const textureLoader = new THREE.TextureLoader();
         textureLoader.load('sky.jpg', function(texture) {
             const skyGeometry = new THREE.SphereGeometry(500, 32, 32);
@@ -41,6 +39,8 @@
             const skyMaterial = new THREE.MeshBasicMaterial({ map: texture });
             const skyMesh = new THREE.Mesh(skyGeometry, skyMaterial);
             scene.add(skyMesh);
+        }, undefined, function(err) {
+            console.warn('Sky texture not found, using fallback color background.', err);
         });
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -49,29 +49,26 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
 
-        // Prevent default context menu so right-click dragging works smoothly
         window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // Setup OrbitControls for Roblox-style 3rd person camera
+        // Setup OrbitControls
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
-        controls.maxPolarAngle = Math.PI / 2 - 0.02; // Prevent camera from going below ground
+        controls.maxPolarAngle = Math.PI / 2 - 0.02; 
         controls.minDistance = 2;
         controls.maxDistance = 15;
 
-        // Configure mouse buttons: Right-click rotates/orbits, scroll zooms, left-click is free for movement
         controls.mouseButtons = {
             LEFT: null,
             MIDDLE: THREE.MOUSE.DOLLY,
             RIGHT: THREE.MOUSE.ROTATE
         };
 
-        // Set initial 3rd person camera position behind and above origin
         camera.position.set(0, 3, 5);
         controls.target.set(0, 1.2, 0);
 
-        // 2. Add Lighting
+        // 2. Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
         scene.add(ambientLight);
 
@@ -81,10 +78,7 @@
 
         // 3. Baseplate & Grid
         const floorGeometry = new THREE.PlaneGeometry(30, 30);
-        const floorMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0x22222d, 
-            roughness: 0.8 
-        });
+        const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x22222d, roughness: 0.8 });
         const floor = new THREE.Mesh(floorGeometry, floorMaterial);
         floor.rotation.x = -Math.PI / 2;
         scene.add(floor);
@@ -117,7 +111,7 @@
                 model.position.x -= center.x;
                 model.position.z -= center.z;
                 model.position.y -= box.min.y; 
-                model.position.y += 1.0; // Height offset
+                model.position.y += 1.0; 
 
                 player.add(model);
 
@@ -139,6 +133,11 @@
                     activeAction = actions.idle;
                     activeAction.play();
                 }
+                console.log('Character loaded successfully!');
+            }, 
+            undefined, 
+            function (error) {
+                console.error('Error loading character.glb:', error);
             }
         );
 
@@ -170,7 +169,6 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera-relative movement vectors based on camera orientation
             const camForward = new THREE.Vector3();
             camera.getWorldDirection(camForward);
             camForward.y = 0;
@@ -221,7 +219,6 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Smoothly lock the camera orbit target to follow the player's center
             const idealTarget = player.position.clone().add(new THREE.Vector3(0, 1.2, 0));
             controls.target.lerp(idealTarget, 0.2);
             controls.update();
