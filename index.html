@@ -95,22 +95,22 @@
 
                 player.add(model);
 
-                // Now load the Gear model, scale it, and attach it directly to the character model
+                // Now load the Gear model, scale it, and position it directly in the hand
                 loader.load(
                     'sword.glb',
                     function (gearGltf) {
                         const gear = gearGltf.scene;
                         
-                        // Perfect size from before
+                        // Perfect size
                         gear.scale.set(0.3, 0.3, 0.3);
 
-                        // Position directly relative to the character model's hand area
-                        gear.position.set(0.35, 0.9, 0.15);
-                        gear.rotation.set(0, Math.PI / 2, 0); 
+                        // Lowered Y and adjusted offset to fit the hand precisely
+                        gear.position.set(0.35, 0.45, 0.25);
+                        gear.rotation.set(0, Math.PI, 0); 
                         
                         model.add(gear);
 
-                        console.log('Gear attached directly to character model!');
+                        console.log('Gear lowered and rotated into hand!');
                     },
                     undefined,
                     function (error) {
