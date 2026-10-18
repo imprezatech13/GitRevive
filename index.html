@@ -58,7 +58,7 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading (Guest Model)
+        // 4. Player Group & GLB Model Loading (Guest Model with Auto-Scaling)
         const player = new THREE.Group();
         player.position.set(0, 0, 0);
         player.rotation.y = 0; 
@@ -67,29 +67,33 @@
         const clock = new THREE.Clock();
         const loader = new THREE.GLTFLoader();
 
-        // Load guest.glb
         loader.load(
             'guest.glb',
             function (gltf) {
                 const model = gltf.scene;
 
-                model.rotation.y = 0; 
-                model.updateMatrixWorld(true);
-
-                // Compute bounding box and center/snap feet to ground
+                // Compute bounding box to normalize scale and position
                 const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
                 const center = box.getCenter(new THREE.Vector3());
-                
-                model.position.x -= center.x;
-                model.position.z -= center.z;
-                model.position.y -= box.min.y; 
 
-                // Height offset fix to lift the model out of the ground
-                const modelHeightOffset = 1.0; 
-                model.position.y += modelHeightOffset;
+                // Auto-scale model if it's too big or too small (target height ~2 units)
+                const maxDim = Math.max(size.x, size.y, size.z);
+                if (maxDim > 0) {
+                    const targetSize = 2.0;
+                    const scaleFactor = targetSize / maxDim;
+                    model.scale.set(scaleFactor, scaleFactor, scaleFactor);
+                }
+
+                // Recenter model so its origin is at its feet/center
+                model.updateMatrixWorld(true);
+                const updatedBox = new THREE.Box3().setFromObject(model);
+                model.position.x -= updatedBox.getCenter(new THREE.Vector3()).x;
+                model.position.z -= updatedBox.getCenter(new THREE.Vector3()).z;
+                model.position.y -= updatedBox.min.y; // Snap feet to the bottom of the group
 
                 player.add(model);
-                console.log('guest.glb loaded successfully!');
+                console.log('guest.glb loaded, scaled, and centered successfully!');
             }, 
             undefined, 
             function (error) {
@@ -122,8 +126,6 @@
         // 6. Game Loop
         function animate() {
             requestAnimationFrame(animate);
-
-            const delta = clock.getDelta();
 
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
