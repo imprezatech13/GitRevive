@@ -52,12 +52,12 @@
         // Prevent default context menu so right-click dragging works smoothly
         window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // Setup OrbitControls for Roblox-style camera
+        // Setup OrbitControls for Roblox-style 3rd person camera
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
         controls.maxPolarAngle = Math.PI / 2 - 0.02; // Prevent camera from going below ground
-        controls.minDistance = 1.5;
+        controls.minDistance = 2;
         controls.maxDistance = 15;
 
         // Configure mouse buttons: Right-click rotates/orbits, scroll zooms, left-click is free for movement
@@ -67,8 +67,9 @@
             RIGHT: THREE.MOUSE.ROTATE
         };
 
-        // Set initial camera position relative to origin
-        camera.position.set(0, 3, 4);
+        // Set initial 3rd person camera position behind and above origin
+        camera.position.set(0, 3, 5);
+        controls.target.set(0, 1.2, 0);
 
         // 2. Add Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
@@ -169,7 +170,7 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera-relative movement vectors
+            // Camera-relative movement vectors based on camera orientation
             const camForward = new THREE.Vector3();
             camera.getWorldDirection(camForward);
             camForward.y = 0;
@@ -220,7 +221,7 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Smoothly update camera target to follow the player character
+            // Smoothly lock the camera orbit target to follow the player's center
             const idealTarget = player.position.clone().add(new THREE.Vector3(0, 1.2, 0));
             controls.target.lerp(idealTarget, 0.2);
             controls.update();
