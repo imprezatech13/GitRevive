@@ -95,28 +95,22 @@
 
                 player.add(model);
 
-                // Print all model parts/bones to console so you can inspect them if needed
-                console.log("Character parts/bones:");
-                model.traverse((node) => {
-                    console.log(node.name);
-                });
-
-                // Now load the Gear model, scale it, and attach it to the player's right hand position
+                // Now load the Gear model, scale it, and attach it directly to the character model
                 loader.load(
                     'sword.glb',
                     function (gearGltf) {
                         const gear = gearGltf.scene;
                         
-                        // Adjusted size so it looks right
+                        // Perfect size from before
                         gear.scale.set(0.3, 0.3, 0.3);
 
-                        // Position directly in the right hand relative to the player
-                        gear.position.set(0.32, 1.25, 0.15);
-                        gear.rotation.set(0, Math.PI / 2, 0); // Rotate to face forward nicely
+                        // Position directly relative to the character model's hand area
+                        gear.position.set(0.35, 0.9, 0.15);
+                        gear.rotation.set(0, Math.PI / 2, 0); 
                         
-                        player.add(gear);
+                        model.add(gear);
 
-                        console.log('Gear loaded and positioned in hand successfully!');
+                        console.log('Gear attached directly to character model!');
                     },
                     undefined,
                     function (error) {
