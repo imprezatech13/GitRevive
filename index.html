@@ -154,7 +154,7 @@
 
         // 5. Movement Variables & Smooth Momentum
         const keys = { w: false, a: false, s: false, d: false };
-        const speed = 0.15;
+        const speed = 0.08; // Reduced speed to feel like a normal Roblox character walking
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
@@ -199,7 +199,7 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Corrected rotation so character faces away from camera when walking forward
+                // Rotation so character faces away from camera when walking forward
                 const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
