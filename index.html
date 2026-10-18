@@ -58,21 +58,23 @@
         gridHelper.position.y = 0.01;
         scene.add(gridHelper);
 
-        // 4. Player Group & GLB Model Loading with Multi-Animation Support
+        // 4. Player Group & GLB Model Loading (Character + Sword)
         const player = new THREE.Group();
         player.position.set(0, 0, 0);
         player.rotation.y = 0; 
         scene.add(player);
 
         let mixer;
-        let actions = {}; // Stores all animation clips
+        let actions = {}; 
         let activeAction;
         let prevAction;
         const clock = new THREE.Clock();
 
         const loader = new THREE.GLTFLoader();
+
+        // Load the Character Model
         loader.load(
-            'character.glb', 
+            'character.glb',[cite: 1]
             function (gltf) {
                 const model = gltf.scene;
 
@@ -93,18 +95,45 @@
 
                 player.add(model);
 
+                // Now load the Sword Gear model and attach it to the character
+                loader.load(
+                    'sword.glb',
+                    function (swordGltf) {
+                        const sword = swordGltf.scene;
+                        
+                        // Scale or adjust sword if it's too big/small
+                        sword.scale.set(1, 1, 1);
+
+                        // Try to find the right hand bone in the character skeleton, otherwise place it near the hand area
+                        let rightHandBone = model.getObjectByName('RightHand') || 
+                                            model.getObjectByName('mixamorigRightHand') ||
+                                            model.getObjectByName('r_hand');
+
+                        if (rightHandBone) {
+                            rightHandBone.add(sword);
+                            sword.position.set(0, 0, 0); // adjust offset inside hand if needed
+                        } else {
+                            // Fallback position relative to player if bone name isn't found
+                            sword.position.set(0.35, 1.1, 0.1);
+                            player.add(sword);
+                        }
+
+                        console.log('Sword loaded and attached successfully!');
+                    },
+                    undefined,
+                    function (error) {
+                        console.log('Note: sword.glb not found yet. Upload it to GitHub to see it!');
+                    }
+                );
+
                 // Setup Animation Mixer & Actions
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
-
-                    // Print all available animation names to the browser console (Press F12 to check them!)
-                    console.log("Available animations in GLB:", gltf.animations.map(a => a.name));
 
                     gltf.animations.forEach((clip) => {
                         actions[clip.name] = mixer.clipAction(clip);
                     });
 
-                    // Smart matching for walk, idle, and jump clips
                     let walkClip = gltf.animations.find(anim => 
                         anim.name.toLowerCase().includes('walk') || 
                         anim.name.toLowerCase().includes('run') ||
@@ -122,7 +151,6 @@
                         anim.name.toLowerCase().includes('up')
                     );
 
-                    // Fallbacks if names don't match keywords
                     if (!walkClip) walkClip = gltf.animations[0];
                     if (!idleClip) idleClip = gltf.animations[1] || gltf.animations[0];
 
@@ -135,7 +163,6 @@
                         actions.jump.clampWhenFinished = true;
                     }
 
-                    // Start playing idle animation by default
                     activeAction = actions.idle;
                     activeAction.play();
                 }
@@ -166,7 +193,7 @@
 
         // 5. Movement Variables & Jump Physics
         const keys = { w: false, a: false, s: false, d: false, space: false };
-        const speed = 0.08; // Roblox character walking speed
+        const speed = 0.08; 
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
@@ -190,21 +217,19 @@
         function animate() {
             requestAnimationFrame(animate);
 
-            // Update animation frames safely
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera reference vectors on the XZ plane
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
 
             let inputX = 0;
             let inputZ = 0;
 
-            if (keys.w) inputZ = 1;  // Forward into scene
-            if (keys.s) inputZ = -1; // Backward toward camera
-            if (keys.a) inputX = -1; // Strafe left
-            if (keys.d) inputX = 1;  // Strafe right
+            if (keys.w) inputZ = 1;  
+            if (keys.s) inputZ = -1; 
+            if (keys.a) inputX = -1; 
+            if (keys.d) inputX = 1;  
 
             let targetMoveX = 0;
             let targetMoveZ = 0;
@@ -218,19 +243,16 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Rotation so character faces away from camera when walking forward
                 const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
                 player.rotation.y += angleDiff * 0.2;
 
-                // Switch to walk animation smoothly if not jumping
                 if (!isJumping && actions.walk) {
                     fadeToAction('walk', 0.2);
                 }
             } else {
-                // Switch back to idle animation when standing still and movement has settled
                 if (!isJumping && Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
                     if (actions.idle) {
                         fadeToAction('idle', 0.2);
@@ -251,13 +273,11 @@
                 player.position.y += verticalVelocity;
                 verticalVelocity -= gravity;
 
-                // Check landing on the ground (y = 0)
                 if (player.position.y <= 0) {
                     player.position.y = 0;
                     isJumping = false;
                     verticalVelocity = 0;
                     
-                    // Return to idle or walk upon landing
                     if (inputX !== 0 || inputZ !== 0) {
                         if (actions.walk) fadeToAction('walk', 0.1);
                     } else {
@@ -266,20 +286,18 @@
                 }
             }
 
-            // Smoothly interpolate movement velocity for fluid acceleration/deceleration
             currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
             currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
 
             player.position.x += currentMoveX;
             player.position.z += currentMoveZ;
 
-            // Keep player within boundaries
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Raised & Closer Third-Person Camera Tracking
-            const camDistance = 2.5; // Close behind the avatar
-            const camHeight = 2.4;   // Raised higher up to look down nicely
+            // Camera Tracking
+            const camDistance = 2.5; 
+            const camHeight = 2.4;   
 
             const idealX = player.position.x;
             const idealZ = player.position.z + camDistance;
