@@ -70,6 +70,9 @@
         let prevAction;
         const clock = new THREE.Clock();
 
+        let gear = null;
+        let rightArmNode = null;
+
         const loader = new THREE.GLTFLoader();
 
         // Load the Character Model
@@ -95,29 +98,20 @@
 
                 player.add(model);
 
-                // Now load the Gear model, scale it, and position it relative to the right arm bone
+                // Locate the right arm bone
+                rightArmNode = model.getObjectByName('Right_Arm_03');
+
+                // Now load the Gear model at its perfect size
                 loader.load(
                     'sword.glb',
                     function (gearGltf) {
-                        const gear = gearGltf.scene;
+                        gear = gearGltf.scene;
                         
-                        // Adjusted scale so it looks normal-sized
-                        gear.scale.set(0.4, 0.4, 0.4);
+                        // Perfect size from earlier
+                        gear.scale.set(0.3, 0.3, 0.3);
+                        scene.add(gear);
 
-                        // Target Right_Arm_03
-                        let rightArmNode = model.getObjectByName('Right_Arm_03');
-
-                        if (rightArmNode) {
-                            rightArmNode.add(gear);
-                            // Shifted down the arm and rotated into place
-                            gear.position.set(0, -1.2, 0.1);
-                            gear.rotation.set(Math.PI / 2, Math.PI, 0);
-                            console.log('Gear adjusted in right arm!');
-                        } else {
-                            gear.position.set(0.45, 0.65, 0.2);
-                            gear.rotation.set(Math.PI / 2, Math.PI, 0); 
-                            model.add(gear);
-                        }
+                        console.log('Gear loaded and ready for world tracking!');
                     },
                     undefined,
                     function (error) {
@@ -212,12 +206,32 @@
             if (e.code === 'Space' || e.key === ' ') keys.space = false;
         });
 
+        // Reusable vectors for smooth world tracking
+        const armWorldPos = new THREE.Vector3();
+        const armWorldQuat = new THREE.Quaternion();
+
         // 6. Game Loop
         function animate() {
             requestAnimationFrame(animate);
 
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
+
+            // Update gear position to match Right_Arm_03 world transform every frame
+            if (gear && rightArmNode) {
+                rightArmNode.getWorldPosition(armWorldPos);
+                rightArmNode.getWorldQuaternion(armWorldQuat);
+
+                gear.position.copy(armWorldPos);
+                gear.quaternion.copy(armWorldQuat);
+
+                // Local hand offset & rotation adjustments to slot it nicely into the fist
+                gear.translateX(0.0);   // adjust left/right offset if needed
+                gear.translateY(-0.35); // adjust up/down along the arm
+                gear.translateZ(0.15);  // adjust forward/backward in the hand
+                gear.rotateX(Math.PI / 2);
+                gear.rotateY(Math.PI);
+            }
 
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
