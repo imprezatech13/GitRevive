@@ -30,6 +30,10 @@
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         
+        // Set fixed starting camera position and look at the center
+        camera.position.set(0, 2.5, 4.5);
+        camera.lookAt(0, 1.0, 0);
+
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
@@ -160,16 +164,16 @@
                 .play();
         }
 
-        // 5. Movement Variables & Crisp Physics
+        // 5. Movement Variables & Physics
         const keys = { w: false, a: false, s: false, d: false, space: false };
-        const speed = 0.15;       // Fast, responsive movement speed
+        const speed = 0.15; 
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
         let verticalVelocity = 0;
         let isJumping = false;
-        const gravity = 0.025;      // Snappy, heavy gravity
-        const jumpStrength = 0.3;   // Crisp jump
+        const gravity = 0.025;
+        const jumpStrength = 0.3;
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -264,19 +268,7 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Camera Tracking
-            const camDistance = 2.5; 
-            const camHeight = 2.4;   
-
-            const idealX = player.position.x;
-            const idealZ = player.position.z + camDistance;
-            const idealY = player.position.y + camHeight;
-
-            camera.position.x = THREE.MathUtils.lerp(camera.position.x, idealX, 0.25);
-            camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.25);
-            camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.25);
-
-            camera.lookAt(player.position.x, player.position.y + 0.9, player.position.z);
+            // Camera remains completely fixed in place (no tracking/zooming)
 
             renderer.render(scene, camera);
         }
