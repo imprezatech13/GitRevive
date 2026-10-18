@@ -56,14 +56,18 @@
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
         controls.maxPolarAngle = Math.PI / 2 - 0.02; 
-        controls.minDistance = 0.8; // Allow zooming in close to the head
-        controls.maxDistance = 8;   // Keep it relatively tight like 2014 Roblox
+        controls.minDistance = 0.8; 
+        controls.maxDistance = 8;   
 
         controls.mouseButtons = {
             LEFT: null,
             MIDDLE: THREE.MOUSE.DOLLY,
             RIGHT: THREE.MOUSE.ROTATE
         };
+
+        // Initial camera placement
+        camera.position.set(0, 2.6, 1.8);
+        controls.target.set(0, 1.8, 0);
 
         // 2. Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
@@ -131,7 +135,7 @@
                     activeAction.play();
                 }
 
-                // Set initial camera position directly behind and above the character's head/shoulders
+                // Snap camera directly behind the spawned player
                 camera.position.set(player.position.x, player.position.y + 2.6, player.position.z + 1.8);
                 controls.target.set(player.position.x, player.position.y + 1.8, player.position.z);
                 controls.update();
@@ -222,9 +226,16 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Smoothly lock the camera orbit target to follow the player's upper torso/head
+            // Smoothly track the player and move BOTH the target and camera position together
             const idealTarget = player.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+            const oldTarget = controls.target.clone();
+            
             controls.target.lerp(idealTarget, 0.2);
+            
+            // Shift the camera position by the exact same delta so the camera follows the player across the map
+            const targetDelta = controls.target.clone().sub(oldTarget);
+            camera.position.add(targetDelta);
+
             controls.update();
 
             renderer.render(scene, camera);
