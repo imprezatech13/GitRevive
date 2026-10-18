@@ -154,7 +154,7 @@
 
         // 5. Movement Variables & Smooth Momentum
         const keys = { w: false, a: false, s: false, d: false };
-        const speed = 0.08; // Reduced speed to feel like a normal Roblox character walking
+        const speed = 0.08; // Roblox character walking speed
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
@@ -230,9 +230,9 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Third-Person Camera Tracking
-            const camDistance = 6;
-            const camHeight = 2.5;
+            // Closer Third-Person Camera Tracking
+            const camDistance = 3.5; // Brought closer to the character (was 6)
+            const camHeight = 1.8;   // Lowered height slightly for a better angle (was 2.5)
 
             const idealX = player.position.x;
             const idealZ = player.position.z + camDistance;
@@ -242,7 +242,7 @@
             camera.position.y = THREE.MathUtils.lerp(camera.position.y, idealY, 0.25);
             camera.position.z = THREE.MathUtils.lerp(camera.position.z, idealZ, 0.25);
 
-            camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+            camera.lookAt(player.position.x, player.position.y + 1.0, player.position.z);
 
             renderer.render(scene, camera);
         }
