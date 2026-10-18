@@ -30,6 +30,10 @@
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         
+        // Fixed stationary camera position
+        camera.position.set(0, 2.5, 4.5);
+        camera.lookAt(0, 1.0, 0);
+
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
@@ -189,7 +193,6 @@
             const delta = clock.getDelta();
             if (mixer) mixer.update(delta);
 
-            // Camera movement is relative to the world, but camera direction is fixed behind player view
             const camForward = new THREE.Vector3(0, 0, -1);
             const camRight = new THREE.Vector3(1, 0, 0);
 
@@ -233,7 +236,6 @@
             // --- Jump Trigger & Physics ---
             if (keys.space && !isJumping) {
                 isJumping = true;
-            val_velocity = jumpStrength; // keeping it smooth
                 verticalVelocity = jumpStrength;
                 if (actions.jump) {
                     fadeToAction('jump', 0.1);
@@ -266,22 +268,7 @@
             player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
             player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
 
-            // Rotation-locked 3D Follow Camera (Stays firmly behind the player at a constant distance)
-            const camDistance = 3.5;
-            const camHeight = 2.0;
-
-            const offsetX = Math.sin(player.rotation.y) * camDistance;
-            const offsetZ = Math.cos(player.rotation.y) * camDistance;
-
-            const targetCamX = player.position.x - offsetX;
-            const targetCamZ = player.position.z - offsetZ;
-            const targetCamY = player.position.y + camHeight;
-
-            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.2);
-            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.2);
-            camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.2);
-
-            camera.lookAt(player.position.x, player.position.y + 1.0, player.position.z);
+            // Camera is locked in place
 
             renderer.render(scene, camera);
         }
