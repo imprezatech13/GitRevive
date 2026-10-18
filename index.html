@@ -160,16 +160,16 @@
                 .play();
         }
 
-        // 5. Movement Variables & Jump Physics
+        // 5. Movement Variables & Crisp Physics
         const keys = { w: false, a: false, s: false, d: false, space: false };
-        const speed = 0.08; 
+        const speed = 0.15;       // Fast, responsive movement speed
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
         let verticalVelocity = 0;
         let isJumping = false;
-        const gravity = 0.012;
-        const jumpStrength = 0.22;
+        const gravity = 0.025;      // Snappy, heavy gravity
+        const jumpStrength = 0.3;   // Crisp jump
 
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
