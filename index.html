@@ -104,7 +104,7 @@
                         actions[clip.name] = mixer.clipAction(clip);
                     });
 
-                    // Smart matching for walk and idle clips
+                    // Smart matching for walk, idle, and jump clips
                     let walkClip = gltf.animations.find(anim => 
                         anim.name.toLowerCase().includes('walk') || 
                         anim.name.toLowerCase().includes('run') ||
@@ -116,12 +116,24 @@
                         anim.name.toLowerCase().includes('stand')
                     );
 
+                    let jumpClip = gltf.animations.find(anim => 
+                        anim.name.toLowerCase().includes('jump') || 
+                        anim.name.toLowerCase().includes('hop') ||
+                        anim.name.toLowerCase().includes('up')
+                    );
+
                     // Fallbacks if names don't match keywords
                     if (!walkClip) walkClip = gltf.animations[0];
                     if (!idleClip) idleClip = gltf.animations[1] || gltf.animations[0];
 
                     actions.walk = mixer.clipAction(walkClip);
                     actions.idle = mixer.clipAction(idleClip);
+
+                    if (jumpClip) {
+                        actions.jump = mixer.clipAction(jumpClip);
+                        actions.jump.setLoop(THREE.LoopOnce);
+                        actions.jump.clampWhenFinished = true;
+                    }
 
                     // Start playing idle animation by default
                     activeAction = actions.idle;
@@ -152,19 +164,26 @@
                 .play();
         }
 
-        // 5. Movement Variables & Smooth Momentum
-        const keys = { w: false, a: false, s: false, d: false };
+        // 5. Movement Variables & Jump Physics
+        const keys = { w: false, a: false, s: false, d: false, space: false };
         const speed = 0.08; // Roblox character walking speed
         let currentMoveX = 0;
         let currentMoveZ = 0;
 
+        let verticalVelocity = 0;
+        let isJumping = false;
+        const gravity = 0.012;
+        const jumpStrength = 0.22;
+
         // --- Keyboard Listeners ---
         window.addEventListener('keydown', (e) => {
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
+            if (e.code === 'Space' || e.key === ' ') keys.space = true;
         });
 
         window.addEventListener('keyup', (e) => {
             if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
+            if (e.code === 'Space' || e.key === ' ') keys.space = false;
         });
 
         // 6. Game Loop
@@ -206,15 +225,43 @@
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
                 player.rotation.y += angleDiff * 0.2;
 
-                // Switch to walk animation smoothly
-                if (actions.walk) {
+                // Switch to walk animation smoothly if not jumping
+                if (!isJumping && actions.walk) {
                     fadeToAction('walk', 0.2);
                 }
             } else {
                 // Switch back to idle animation when standing still and movement has settled
-                if (Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
+                if (!isJumping && Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
                     if (actions.idle) {
                         fadeToAction('idle', 0.2);
+                    }
+                }
+            }
+
+            // --- Jump Trigger & Physics ---
+            if (keys.space && !isJumping) {
+                isJumping = true;
+                verticalVelocity = jumpStrength;
+                if (actions.jump) {
+                    fadeToAction('jump', 0.1);
+                }
+            }
+
+            if (isJumping) {
+                player.position.y += verticalVelocity;
+                verticalVelocity -= gravity;
+
+                // Check landing on the ground (y = 0)
+                if (player.position.y <= 0) {
+                    player.position.y = 0;
+                    isJumping = false;
+                    verticalVelocity = 0;
+                    
+                    // Return to idle or walk upon landing
+                    if (inputX !== 0 || inputZ !== 0) {
+                        if (actions.walk) fadeToAction('walk', 0.1);
+                    } else {
+                        if (actions.idle) fadeToAction('idle', 0.1);
                     }
                 }
             }
