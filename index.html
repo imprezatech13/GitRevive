@@ -107,7 +107,7 @@
                     function (gearGltf) {
                         gear = gearGltf.scene;
                         
-                        // Perfect size from earlier
+                        // Perfect size
                         gear.scale.set(0.3, 0.3, 0.3);
                         scene.add(gear);
 
@@ -225,10 +225,10 @@
                 gear.position.copy(armWorldPos);
                 gear.quaternion.copy(armWorldQuat);
 
-                // Local hand offset & rotation adjustments to slot it nicely into the fist
-                gear.translateX(0.0);   // adjust left/right offset if needed
-                gear.translateY(-0.35); // adjust up/down along the arm
-                gear.translateZ(0.15);  // adjust forward/backward in the hand
+                // Slide down the arm to the hand position and rotate nicely
+                gear.translateX(0.0);   
+                gear.translateY(-1.6); // Pushed further down the arm into the hand
+                gear.translateZ(0.15);  
                 gear.rotateX(Math.PI / 2);
                 gear.rotateY(Math.PI);
             }
