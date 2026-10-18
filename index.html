@@ -61,7 +61,7 @@
         // 4. Player Group & GLB Model Loading with Multi-Animation Support
         const player = new THREE.Group();
         player.position.set(0, 0, 0);
-        player.rotation.y = Math.PI; // Initialize spawn rotation so it faces away from camera instantly
+        player.rotation.y = 0; 
         scene.add(player);
 
         let mixer;
@@ -199,8 +199,8 @@
                 targetMoveX = moveDir.x * speed;
                 targetMoveZ = moveDir.z * speed;
 
-                // Smoothly rotate toward movement direction
-                const targetAngle = Math.atan2(moveDir.x, moveDir.z) + Math.PI;
+                // Corrected rotation so character faces away from camera when walking forward
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
                 let angleDiff = targetAngle - player.rotation.y;
                 while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
                 while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
