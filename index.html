@@ -95,15 +95,7 @@
 
                 player.add(model);
 
-                // Print all node/bone names to console (Press F12 to check your exact hand bone name!)
-                console.log("--- Scanning Model Bones & Nodes ---");
-                model.traverse((node) => {
-                    if (node.isBone || node.name.toLowerCase().includes('hand') || node.name.toLowerCase().includes('r')) {
-                        console.log("Found node:", node.name);
-                    }
-                });
-
-                // Now load the Gear model, scale it, rotate it, and attach it to the hand bone or fallback position
+                // Now load the Gear model, scale it, and weld it to Right_Arm_03
                 loader.load(
                     'sword.glb',
                     function (gearGltf) {
@@ -112,23 +104,21 @@
                         // Perfect size
                         gear.scale.set(0.3, 0.3, 0.3);
 
-                        // Look for common right hand bone naming conventions
-                        let handBone = model.getObjectByName('RightHand') || 
-                                       model.getObjectByName('mixamorigRightHand') || 
-                                       model.getObjectByName('Hand.R') ||
-                                       model.getObjectByName('r_hand');
+                        // Target the exact R6 right arm node found in your console logs
+                        let rightArmNode = model.getObjectByName('Right_Arm_03');
 
-                        if (handBone) {
-                            handBone.add(gear);
-                            gear.position.set(0, 0, 0);
-                            gear.rotation.set(Math.PI / 2, Math.PI, 0); // Fine-tuned rotation inside hand
-                            console.log('Successfully welded to right hand bone!');
+                        if (rightArmNode) {
+                            rightArmNode.add(gear);
+                            // Position and rotate locally inside the right arm coordinate space
+                            gear.position.set(0, -0.4, 0.2);
+                            gear.rotation.set(Math.PI / 2, Math.PI, 0);
+                            console.log('Successfully welded to Right_Arm_03!');
                         } else {
-                            // Fallback static attachment relative to the model
+                            // Fallback if somehow not found
                             gear.position.set(0.45, 0.65, 0.2);
                             gear.rotation.set(Math.PI / 2, Math.PI, 0); 
                             model.add(gear);
-                            console.log('Hand bone not found by standard names. Placed at fallback hand position.');
+                            console.log('Fallback hand position used.');
                         }
                     },
                     undefined,
