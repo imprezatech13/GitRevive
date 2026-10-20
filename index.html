@@ -3,47 +3,251 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Under Maintenance</title>
+    <title>ROBLOX</title>
+    <!-- Custom Favicon Link -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    
     <style>
-        * {
+        body {
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            background-color: #0d1117; /* GitHub dark theme background color */
             overflow: hidden;
-        }
-
-        .image-container {
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-
-        .image-container img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain; /* Ensures the whole image is visible without stretching */
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            background-color: #000;
+            font-family: Arial, sans-serif;
+            user-select: none;
         }
     </style>
 </head>
 <body>
 
-    <div class="image-container">
-        <!-- Change the file extension (.png, .jpg, .svg) if your image is different -->
-        <img src="maintenence.png" alt="Website Under Maintenance">
-    </div>
+    <!-- Import Three.js and Addons from synchronized CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
+    <script>
+        // 1. Scene, Camera, and Renderer Setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 25, 100);
+
+        // Load sky texture with error handling
+        const textureLoader = new THREE.TextureLoader();
+        textureLoader.load('sky.jpg', function(texture) {
+            const skyGeometry = new THREE.SphereGeometry(500, 32, 32);
+            skyGeometry.scale(-1, 1, 1);
+            const skyMaterial = new THREE.MeshBasicMaterial({ map: texture });
+            const skyMesh = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(skyMesh);
+        }, undefined, function(err) {
+            console.warn('Sky texture not found, using fallback color background.', err);
+        });
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Setup OrbitControls for classic tight Roblox camera
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02; 
+        controls.minDistance = 0.8; 
+        controls.maxDistance = 8;   
+
+        controls.mouseButtons = {
+            LEFT: null,
+            MIDDLE: THREE.MOUSE.DOLLY,
+            RIGHT: THREE.MOUSE.ROTATE
+        };
+
+        // Initial camera placement
+        camera.position.set(0, 2.6, 1.8);
+        controls.target.set(0, 1.8, 0);
+
+        // 2. Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        directionalLight.position.set(10, 20, 10);
+        scene.add(directionalLight);
+
+        // 3. Baseplate & Grid
+        const floorGeometry = new THREE.PlaneGeometry(30, 30);
+        const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x22222d, roughness: 0.8 });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+
+        const gridHelper = new THREE.GridHelper(30, 30, 0x00ffcc, 0x444455);
+        gridHelper.position.y = 0.01;
+        scene.add(gridHelper);
+
+        // 4. Player Group & GLB Model Loading
+        const player = new THREE.Group();
+        player.position.set(0, 0, 0);
+        scene.add(player);
+
+        let mixer;
+        let actions = {};
+        let activeAction;
+        let prevAction;
+        const clock = new THREE.Clock();
+
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+            'character.glb', 
+            function (gltf) {
+                const model = gltf.scene;
+                model.updateMatrixWorld(true);
+
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                
+                model.position.x -= center.x;
+                model.position.z -= center.z;
+                model.position.y -= box.min.y; 
+                model.position.y += 1.0; 
+
+                player.add(model);
+
+                if (gltf.animations && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(model);
+                    gltf.animations.forEach((clip) => {
+                        actions[clip.name] = mixer.clipAction(clip);
+                    });
+
+                    let walkClip = gltf.animations.find(anim => anim.name.toLowerCase().includes('walk') || anim.name.toLowerCase().includes('run'));
+                    let idleClip = gltf.animations.find(anim => anim.name.toLowerCase().includes('idle') || anim.name.toLowerCase().includes('stand'));
+
+                    if (!walkClip) walkClip = gltf.animations[0];
+                    if (!idleClip) idleClip = gltf.animations[1] || gltf.animations[0];
+
+                    actions.walk = mixer.clipAction(walkClip);
+                    actions.idle = mixer.clipAction(idleClip);
+
+                    activeAction = actions.idle;
+                    activeAction.play();
+                }
+
+                // Snap camera directly behind the spawned player
+                camera.position.set(player.position.x, player.position.y + 2.6, player.position.z + 1.8);
+                controls.target.set(player.position.x, player.position.y + 1.8, player.position.z);
+                controls.update();
+
+                console.log('Character loaded and camera positioned successfully!');
+            }, 
+            undefined, 
+            function (error) {
+                console.error('Error loading character.glb:', error);
+            }
+        );
+
+        function fadeToAction(name, duration) {
+            if (!actions[name] || activeAction === actions[name]) return;
+            prevAction = activeAction;
+            activeAction = actions[name];
+            prevAction.fadeOut(duration);
+            activeAction.reset().fadeIn(duration).play();
+        }
+
+        const keys = { w: false, a: false, s: false, d: false };
+        const speed = 0.10;
+        let currentMoveX = 0;
+        let currentMoveZ = 0;
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
+        });
+
+        // 5. Game Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            if (mixer) mixer.update(delta);
+
+            const camForward = new THREE.Vector3();
+            camera.getWorldDirection(camForward);
+            camForward.y = 0;
+            camForward.normalize();
+
+            const camRight = new THREE.Vector3();
+            camRight.crossVectors(camForward, camera.up).normalize();
+
+            let inputX = 0;
+            let inputZ = 0;
+
+            if (keys.w) inputZ = 1;
+            if (keys.s) inputZ = -1;
+            if (keys.a) inputX = -1;
+            if (keys.d) inputX = 1;
+
+            let targetMoveX = 0;
+            let targetMoveZ = 0;
+
+            if (inputX !== 0 || inputZ !== 0) {
+                const moveDir = new THREE.Vector3();
+                moveDir.addScaledVector(camForward, inputZ);
+                moveDir.addScaledVector(camRight, inputX);
+                moveDir.normalize();
+
+                targetMoveX = moveDir.x * speed;
+                targetMoveZ = moveDir.z * speed;
+
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+                let angleDiff = targetAngle - player.rotation.y;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                player.rotation.y += angleDiff * 0.2;
+
+                if (actions.walk) fadeToAction('walk', 0.2);
+            } else {
+                if (Math.abs(currentMoveX) < 0.001 && Math.abs(currentMoveZ) < 0.001) {
+                    if (actions.idle) fadeToAction('idle', 0.2);
+                }
+            }
+
+            currentMoveX = THREE.MathUtils.lerp(currentMoveX, targetMoveX, 0.15);
+            currentMoveZ = THREE.MathUtils.lerp(currentMoveZ, targetMoveZ, 0.15);
+
+            player.position.x += currentMoveX;
+            player.position.z += currentMoveZ;
+
+            player.position.x = Math.max(-14.25, Math.min(14.25, player.position.x));
+            player.position.z = Math.max(-14.25, Math.min(14.25, player.position.z));
+
+            // Smoothly track the player and move BOTH the target and camera position together
+            const idealTarget = player.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+            const oldTarget = controls.target.clone();
+            
+            controls.target.lerp(idealTarget, 0.2);
+            
+            // Shift the camera position by the exact same delta so the camera follows the player across the map
+            const targetDelta = controls.target.clone().sub(oldTarget);
+            camera.position.add(targetDelta);
+
+            controls.update();
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
 </body>
 </html>
